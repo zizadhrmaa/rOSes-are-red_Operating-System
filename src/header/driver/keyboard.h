@@ -14,6 +14,11 @@
 #define KEYBOARD_DATA_PORT 0x60
 #define EXTENDED_SCANCODE_BYTE 0xE0
 
+#define KEY_UP_ARROW -1
+#define KEY_RIGHT_ARROW -2
+#define KEY_DOWN_ARROW -3
+#define KEY_LEFT_ARROW -4
+
 /**
  * keyboard_scancode_1_to_ascii_map[256], Convert scancode values that correspond to ASCII printables
  * How to use this array: ascii_char = k[scancode]

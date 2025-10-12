@@ -37,15 +37,57 @@ void kernel_setup(void)
         get_keyboard_buffer(&c);
         if (c)
         {
-            framebuffer_write(row, col, c, 0xF, 0);
-            if (col >= FRAMEBUFFER_WIDTH)
+            if (c == '\n')
             {
-                ++row;
+                row++;
                 col = 0;
+            }
+            else if (c == '\b')
+            {
+                if (col > 0)
+                {
+                    col--;
+                    framebuffer_write(row, col, ' ', 0x0F, 0);
+                }
+                else if (row > 0)
+                {
+                    row--;
+                    col = FRAMEBUFFER_HEIGHT - 1;
+                }
+            }
+            else if (c == KEY_UP_ARROW)
+            {
+                if (row > 0)
+                    row--;
+            }
+            else if (c == KEY_RIGHT_ARROW)
+            {
+                if (col < FRAMEBUFFER_WIDTH - 1)
+                    col++;
+            }
+            else if (c == KEY_DOWN_ARROW)
+            {
+                if (row < FRAMEBUFFER_HEIGHT - 1)
+                    row++;
+            }
+            else if (c == KEY_LEFT_ARROW)
+            {
+                if (col > 0)
+                    col--;
             }
             else
             {
-                ++col;
+                framebuffer_write(row, col, c, 0xF, 0);
+                col++;
+            }
+            if (col >= FRAMEBUFFER_WIDTH)
+            {
+                col = 0;
+                row++;
+            }
+            if (row >= FRAMEBUFFER_HEIGHT)
+            {
+                row = FRAMEBUFFER_HEIGHT - 1;
             }
             framebuffer_set_cursor(row, col);
         }

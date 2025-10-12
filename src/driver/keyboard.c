@@ -309,6 +309,24 @@ void keyboard_isr(void)
     }
     else if (keyboard_state.read_extended_mode)
     {
+      switch (scancode)
+      {
+      case EXT_SCANCODE_UP:
+        keyboard_state.keyboard_buffer = KEY_UP_ARROW;
+        break;
+      case EXT_SCANCODE_RIGHT:
+        keyboard_state.keyboard_buffer = KEY_RIGHT_ARROW;
+        break;
+      case EXT_SCANCODE_DOWN:
+        keyboard_state.keyboard_buffer = KEY_DOWN_ARROW;
+        break;
+      case EXT_SCANCODE_LEFT:
+        keyboard_state.keyboard_buffer = KEY_LEFT_ARROW;
+        break;
+      default:
+        keyboard_state.keyboard_buffer = 0;
+        break;
+      }
       keyboard_state.read_extended_mode = false;
     }
     else
