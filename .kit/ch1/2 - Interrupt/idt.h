@@ -6,16 +6,19 @@
 #include <stddef.h>
 
 // IDT hard limit, see Intel x86 manual 3a - 6.10 Interrupt Descriptor Table
-#define IDT_MAX_ENTRY_COUNT    256
-#define ISR_STUB_TABLE_LIMIT   64
+#define IDT_MAX_ENTRY_COUNT 256
+#define ISR_STUB_TABLE_LIMIT 64
 #define INTERRUPT_GATE_R_BIT_1 0b000
 #define INTERRUPT_GATE_R_BIT_2 0b110
 #define INTERRUPT_GATE_R_BIT_3 0b0
+
+#define GDT_KERNEL_CODE_SEGMENT_SELECTOR 0x08
 
 // Interrupt Handler / ISR stub for reducing code duplication, this array can be iterated in initialize_idt()
 extern void *isr_stub_table[ISR_STUB_TABLE_LIMIT];
 
 extern struct IDTR _idt_idtr;
+extern struct IDT interrupt_descriptor_table;
 
 /**
  * IDTGate, IDT entry that point into interrupt handler
@@ -28,13 +31,23 @@ extern struct IDTR _idt_idtr;
  * @param _r_bit_2    Reserved for idtgate type, bit length: 3
  * @param gate_32     Is this gate size 32-bit? If not then its 16-bit gate
  * @param _r_bit_3    Reserved for idtgate type, bit length: 1
+ * @param offset_high
+ * @param valid_bit
  * ...
  */
-struct IDTGate {
+struct IDTGate
+{
     // First 32-bit (Bit 0 to 31)
     uint16_t offset_low;
+    uint16_t segment;
+    uint8_t _reserved;
+    uint8_t _r_bit_1 : 3;
+    uint8_t _r_bit_2 : 3;
+    uint8_t gate_32 : 1;
+    uint8_t _r_bit_3 : 1;
+    uint16_t offset_high;
+    uint8_t valid_bit;
 
-    // TODO : Implement
 } __attribute__((packed));
 
 /**
@@ -43,8 +56,11 @@ struct IDTGate {
  *
  * ...
  */
-// TODO : Implement
-// ...
+struct IDT
+{
+    struct IDTGate table[IDT_MAX_ENTRY_COUNT];
+
+} __attribute__((packed));
 
 /**
  * IDTR, carrying information where's the IDT located and size.
@@ -52,22 +68,22 @@ struct IDTGate {
  *
  * ...
  */
-// TODO : Implement
-// ...
-
-
+struct IDTR
+{
+    uint16_t limit;
+    uint32_t base;
+} __attribute__((packed));
 
 /**
  * Set IDTGate with proper interrupt handler values.
  * Will directly edit global IDT variable and set values properly
- * 
+ *
  * @param int_vector       Interrupt vector to handle
  * @param handler_address  Interrupt handler address
  * @param gdt_seg_selector GDT segment selector, for kernel use GDT_KERNEL_CODE_SEGMENT_SELECTOR
  * @param privilege        Descriptor privilege level
  */
 void set_interrupt_gate(uint8_t int_vector, void *handler_address, uint16_t gdt_seg_selector, uint8_t privilege);
-
 
 /**
  * Set IDT with proper values and load with lidt

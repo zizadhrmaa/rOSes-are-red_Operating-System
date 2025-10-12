@@ -3,21 +3,337 @@
 #include "header/stdlib/string.h"
 
 const char keyboard_scancode_1_to_ascii_map[256] = {
-      0, 0x1B, '1', '2', '3', '4', '5', '6',  '7', '8', '9',  '0',  '-', '=', '\b', '\t',
-    'q',  'w', 'e', 'r', 't', 'y', 'u', 'i',  'o', 'p', '[',  ']', '\n',   0,  'a',  's',
-    'd',  'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`',   0, '\\',  'z', 'x',  'c',  'v',
-    'b',  'n', 'm', ',', '.', '/',   0, '*',    0, ' ',   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0, '-',    0,    0,   0,  '+',    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
+    0,
+    0x1B,
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '0',
+    '-',
+    '=',
+    '\b',
+    '\t',
+    'q',
+    'w',
+    'e',
+    'r',
+    't',
+    'y',
+    'u',
+    'i',
+    'o',
+    'p',
+    '[',
+    ']',
+    '\n',
+    0,
+    'a',
+    's',
+    'd',
+    'f',
+    'g',
+    'h',
+    'j',
+    'k',
+    'l',
+    ';',
+    '\'',
+    '`',
+    0,
+    '\\',
+    'z',
+    'x',
+    'c',
+    'v',
+    'b',
+    'n',
+    'm',
+    ',',
+    '.',
+    '/',
+    0,
+    '*',
+    0,
+    ' ',
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    '-',
+    0,
+    0,
+    0,
+    '+',
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
 
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
-      0,    0,   0,   0,   0,   0,   0,   0,    0,   0,   0,    0,    0,   0,    0,    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+};
+
+static struct KeyboardDriverState keyboard_state = {
+    .read_extended_mode = false,
+    .keyboard_input_on = false,
+    .keyboard_buffer = 0};
+
+/* -- Driver Interfaces -- */
+
+// Activate keyboard ISR / start listen keyboard & save to buffer
+keyboard_state_activate(void)
+{
+  keyboard_state.keyboard_input_on = true;
+};
+
+// Deactivate keyboard ISR / stop listening keyboard interrupt
+void keyboard_state_deactivate(void)
+{
+  keyboard_state.keyboard_input_on = false;
+};
+
+// Get keyboard buffer value and flush the buffer - @param buf Pointer to char buffer
+void get_keyboard_buffer(char *buf)
+{
+  *buf = keyboard_state.keyboard_buffer;
+  keyboard_state.keyboard_buffer = 0;
+};
+
+/* -- Keyboard Interrupt Service Routine -- */
+
+/**
+ * Handling keyboard interrupt & process scancodes into ASCII character.
+ * Will start listen and process keyboard scancode if keyboard_input_on.
+ */
+void keyboard_isr(void)
+{
+  uint8_t scancode = in(KEYBOARD_DATA_PORT);
+
+  if (scancode == EXTENDED_SCANCODE_BYTE)
+  {
+    keyboard_state.read_extended_mode = true;
+    return;
+  }
+
+  if (scancode & 0x80)
+  {
+    return;
+  }
+
+  if (keyboard_state.read_extended_mode)
+  {
+    keyboard_state.read_extended_mode = false;
+    switch (scancode)
+    {
+    case EXT_SCANCODE_UP:
+      keyboard_state.keyboard_buffer = "^";
+      break;
+    case EXT_SCANCODE_RIGHT:
+      keyboard_state.keyboard_buffer = ">";
+      break;
+    case EXT_SCANCODE_DOWN:
+      keyboard_state.keyboard_buffer = "v";
+      break;
+    case EXT_SCANCODE_LEFT:
+      keyboard_state.keyboard_buffer = "<";
+      break;
+    default:
+      keyboard_state.keyboard_buffer = 0;
+      break;
+    }
+    return;
+  }
+
+  char c = keyboard_scancode_1_to_ascii_map[scancode];
+  if (keyboard_state.keyboard_input_on && c)
+    keyboard_state.keyboard_buffer = c;
 };

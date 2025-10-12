@@ -1,6 +1,6 @@
-#include <stdint.h>
-#include <stdbool.h>
-#include <stddef.h>
+#include "header/cpu/idt.h"
+#include "header/cpu/gdt.h"
+#include "header/cpu/interrupt.h"
 #include "header/cpu/portio.h"
 
 /** x86 inb/outb:

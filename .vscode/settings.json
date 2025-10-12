@@ -1,6 +1,10 @@
 {
     "debug.onTaskErrors": "debugAnyway",
     "files.associations": {
-        "kernel-entrypoint.h": "c"
+        "kernel-entrypoint.h": "c",
+        "stddef.h": "c",
+        "stdint.h": "c",
+        "portio.h": "c",
+        "string.h": "c"
     },
 }
