@@ -47,13 +47,13 @@ void kernel_setup(void)
                 if (col > 0)
                 {
                     col--;
-                    framebuffer_write(row, col, ' ', 0x0F, 0);
                 }
                 else if (row > 0)
                 {
                     row--;
                     col = FRAMEBUFFER_WIDTH - 1;
                 }
+                framebuffer_write(row, col, ' ', 0x0F, 0);
             }
             else if (c == KEY_UP_ARROW)
             {
