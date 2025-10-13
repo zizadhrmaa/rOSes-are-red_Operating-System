@@ -52,7 +52,7 @@ void kernel_setup(void)
                 else if (row > 0)
                 {
                     row--;
-                    col = FRAMEBUFFER_HEIGHT - 1;
+                    col = FRAMEBUFFER_WIDTH - 1;
                 }
             }
             else if (c == KEY_UP_ARROW)
