@@ -5,6 +5,7 @@
         "stddef.h": "c",
         "stdint.h": "c",
         "portio.h": "c",
-        "string.h": "c"
+        "string.h": "c",
+        "framebuffer.h": "c"
     },
 }

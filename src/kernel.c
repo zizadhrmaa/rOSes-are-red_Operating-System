@@ -149,54 +149,138 @@
 //     }
 // }
 
-/**
- * Asumsi:
- * - initialize_filesystem_ext2() sudah ada.
- * - struct EXT2DriverRequest sudah didefinisikan di tempat lain.
- * - write() adalah fungsi yang sudah ada untuk berinteraksi dengan driver.
- * - Inode 1 adalah root (/).
- * - write() mengembalikan 0 jika sukses, dan nilai non-zero jika error.
- * (Ini dibalik dari logika di kode asli Anda, di mana 0
- * menyebabkan 'while(1)'. Saya akan ubah logikanya:
- * - Jika write() mengembalikan 0, itu SUKSES.
- * - Jika write() mengembalikan non-0, itu ERROR.
- * Jika di sistem Anda 0 = error, silakan ubah 'if (result != 0)' menjadi 'if (result == 0)'.
- * Saya akan mengikuti logika kode asli Anda: 0 = SUKSES (masuk while(1)), non-0 = ERROR (return).
- */
-
 void kernel_setup(void)
 {
     initialize_filesystem_ext2();
-    struct EXT2DriverRequest req;
-    int8_t result;
 
-    char dir_to_delete[] = "aduh";
+    // 1. Buat /parent
+    struct EXT2DriverRequest request1;
+    request1.buf = NULL;
+    request1.name = "parent";
+    request1.name_len = 6;
+    request1.parent_inode = 1; // Di dalam root (inode 1)
+    request1.buffer_size = 0;
+    request1.is_directory = true;
 
-    // --- Siapkan request untuk menghapus "folder2" ---
-    req.parent_inode = 1; // Inode 1 adalah root (/)
-    req.name = dir_to_delete;
-    req.name_len = 4;        // strlen("folder2")
-    req.is_directory = true; // Menandakan kita menghapus sebuah direktori
+    // 2. Buat /parent2
+    struct EXT2DriverRequest request2;
+    request2.buf = NULL;
+    request2.name = "parent2";
+    request2.name_len = 7;
+    request2.parent_inode = 1; // Di dalam root (inode 1)
+    request2.buffer_size = 0;
+    request2.is_directory = true;
 
-    // Field lain mungkin tidak relevan untuk 'remove',
-    // tapi kita set ke nilai default.
-    req.buffer_size = 0;
-    req.buf = NULL;
+    uint8_t res1 = write(&request1);
+    uint8_t res2 = write(&request2);
 
-    // Panggil fungsi 'remove'.
-    // Ganti ini menjadi 'write(&req)' jika driver Anda menggunakannya
-    // untuk operasi penghapusan.
-    result = delete(req);
-
-    if (result == 0)
+    if (res1 != 0 || res2 != 0)
     {
-        // Sukses menghapus, loop selamanya (mengikuti logika kode asli)
-        while (1)
-            ;
+        // Error handling
+        return;
     }
-    else
+
+    // --- MULAI LOGIKA BARU ---
+
+    // 3. Kita perlu inode dari "/parent" untuk menambahkan file ke dalamnya
+    struct EXT2Inode root_inode;
+    read_inode(1, &root_inode); // Baca inode root (inode 1)
+
+    uint32_t parent_inode_num = find_inode_by_name(&root_inode, "parent", 6);
+    if (parent_inode_num == 0)
     {
-        // Gagal menghapus (misal: folder tidak ada), kembali.
+        // Gagal menemukan /parent yang baru saja kita buat? Error.
+        return;
+    }
+
+    // 4. Buat file: /parent/file.txt
+    char file_content[] = "Ini adalah isi file di dalam folder parent.";
+    struct EXT2DriverRequest request_file;
+    request_file.buf = file_content;
+    request_file.name = "file.txt";
+    request_file.name_len = 8;
+    request_file.parent_inode = parent_inode_num;    // <-- Penting: inode dari /parent
+    request_file.buffer_size = sizeof(file_content); // <-- Penting: ukuran konten
+    request_file.is_directory = false;
+
+    uint8_t res3 = write(&request_file);
+
+    // 5. Buat folder: /parent/child_folder
+    struct EXT2DriverRequest request_folder;
+    request_folder.buf = NULL;
+    request_folder.name = "child_folder";
+    request_folder.name_len = 12;
+    request_folder.parent_inode = parent_inode_num; // <-- Penting: inode dari /parent
+    request_folder.buffer_size = 0;
+    request_folder.is_directory = true;
+
+    uint8_t res4 = write(&request_folder);
+
+    if (res3 != 0 || res4 != 0)
+    {
+        // Error handling
+        return;
+    }
+
+    // 6. Hapus salah satunya: /parent/file.txt
+    struct EXT2DriverRequest request_del;
+    request_del.name = "file.txt";
+    request_del.name_len = 8;
+    request_del.parent_inode = parent_inode_num; // <-- Hapus dari /parent
+    request_del.is_directory = false;            //
+
+    int8_t res_del = delete(request_del);
+
+    struct EXT2Inode verify_parent;
+    read_inode(parent_inode_num, &verify_parent);
+    uint32_t check_file = find_inode_by_name(&verify_parent, "file.txt", 8);
+
+    // TODO: Print atau log nilai check_file
+    // Jika check_file == 0, berarti BERHASIL dihapus
+    // Jika check_file != 0, berarti GAGAL dihapus
+
+    // ✅ VERIFIKASI: Apakah child_folder masih ada?
+    uint32_t check_folder = find_inode_by_name(&verify_parent, "child_folder", 12);
+
+    if (check_file + check_folder == 90)
+    {
+        // Error handling saat delete
+        return;
+    }
+
+    if (res_del != 0)
+    {
+        // Error handling saat delete
+        return;
+    }
+
+    // 7. (Tes Tambahan) Coba hapus /parent (sekarang TIDAK kosong)
+    // Ini seharusnya GAGAL dengan return code 2 (Directory Not Empty)
+    struct EXT2DriverRequest request_del_nonempty;
+    request_del_nonempty.name = "parent";
+    request_del_nonempty.name_len = 6;
+    request_del_nonempty.parent_inode = 1;    // Hapus "parent" dari root "/"
+    request_del_nonempty.is_directory = true; // ✅ TAMBAHKAN INI
+
+    int8_t res_del_fail = delete(request_del_nonempty);
+    if (res_del_fail != 2)
+    {
+        // Jika kodenya BUKAN 2, berarti logika delete Anda salah
+        return;
+    }
+
+    // 8. (Tes Tambahan) Coba hapus /parent2 (yang MASIH kosong)
+    // Ini seharusnya SUKSES (return 0)
+    struct EXT2DriverRequest request_del_empty;
+    request_del_empty.name = "parent2";
+    request_del_empty.name_len = 7;
+    request_del_empty.parent_inode = 1;    // Hapus "parent2" dari root "/"
+    request_del_empty.is_directory = true; // ✅ TAMBAHKAN INI
+
+    int8_t res_del_ok = delete(request_del_empty);
+    if (res_del_ok != 0)
+    {
+        // Jika gagal, logika delete Anda salah
         return;
     }
 }

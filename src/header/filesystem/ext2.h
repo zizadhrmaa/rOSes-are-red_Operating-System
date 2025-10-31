@@ -8,13 +8,13 @@
 #include "header/stdlib/string.h"
 
 /* -- IF2130 File System constants -- */
-#define BOOT_SECTOR 0                                                            // legacy from FAT32 filesystem IF2130 OS
-#define DISK_SPACE 4194304u                                                      // 4MB disk space (because our disk or storage.bin is 4MB)
-#define EXT2_SUPER_MAGIC 0xEF53                                                  // this indicating that the filesystem used by OS is ext2
-#define INODE_SIZE sizeof(struct EXT2Inode)                                      // size of inode
-#define INODES_PER_TABLE (BLOCK_SIZE / INODE_SIZE)                               // number of inode per block (512 / )
-#define GROUPS_COUNT (BLOCK_SIZE / sizeof(struct EXT2BlockGroupDescriptor)) / 2u // number of groups in the filesystem
-#define BLOCKS_PER_GROUP (DISK_SPACE / BLOCK_SIZE / GROUPS_COUNT)                // number of blocks per group
+#define BOOT_SECTOR 0                                                              // legacy from FAT32 filesystem IF2130 OS
+#define DISK_SPACE 4194304u                                                        // 4MB disk space (because our disk or storage.bin is 4MB)
+#define EXT2_SUPER_MAGIC 0xEF53                                                    // this indicating that the filesystem used by OS is ext2
+#define INODE_SIZE sizeof(struct EXT2Inode)                                        // size of inode
+#define INODES_PER_TABLE (BLOCK_SIZE / INODE_SIZE)                                 // number of inode per block (512 / )
+#define GROUPS_COUNT ((BLOCK_SIZE / sizeof(struct EXT2BlockGroupDescriptor)) / 2u) // number of groups in the filesystem
+#define BLOCKS_PER_GROUP (DISK_SPACE / BLOCK_SIZE / GROUPS_COUNT)                  // number of blocks per group
 #define INODES_TABLE_BLOCK_COUNT 16u
 #define INODES_PER_GROUP (INODES_PER_TABLE * INODES_TABLE_BLOCK_COUNT) // number of inodes per group
 
@@ -199,7 +199,7 @@ struct EXT2DirectoryEntry
     /**
      * 8bit value indicating the length of the file name.
      */
-    uint16_t name_len;
+    uint8_t name_len;
 
     /**
      * 8bit unsigned value used to indicate file type.
@@ -383,5 +383,11 @@ void allocate_node_blocks(void *ptr, struct EXT2Inode *node, uint32_t prefered_b
  * @param inode location of the node
  */
 void sync_node(struct EXT2Inode *node, uint32_t inode);
+
+uint32_t allocate_block(uint32_t prefered_bgd);
+
+uint32_t find_inode_by_name(struct EXT2Inode *parent_inode, const char *name, uint8_t name_len);
+
+void read_inode(uint32_t inode_num, struct EXT2Inode *out_node);
 
 #endif
