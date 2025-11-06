@@ -46,6 +46,7 @@ kernel:
 	@$(CC) $(CFLAGS) $(SOURCE_FOLDER)/driver/keyboard.c -o $(OUTPUT_FOLDER)/keyboard.o
 	@$(CC) $(CFLAGS) $(SOURCE_FOLDER)/driver/disk.c -o $(OUTPUT_FOLDER)/disk.o
 	@$(CC) $(CFLAGS) $(SOURCE_FOLDER)/filesystem/ext2.c -o $(OUTPUT_FOLDER)/ext2.o
+	@$(CC) $(CFLAGS) $(SOURCE_FOLDER)/memory/paging.c -o $(OUTPUT_FOLDER)/paging.o
 
 	@$(LIN) $(LFLAGS) bin/*.o -o $(OUTPUT_FOLDER)/kernel
 	@echo Linking object files and generate elf32...
@@ -71,3 +72,16 @@ iso: kernel
 
 	@rm -r $(OUTPUT_FOLDER)/iso
 
+# (Sesuaikan nama file .c Anda di bawah ini)
+INSERTER_C_FILES = \
+    src/external/external-inserter.c \
+    src/filesystem/ext2.c \
+    src/stdlib/string.c
+
+# Target 'inserter'
+inserter: $(INSERTER_C_FILES)
+	# -I src  <-- INI SOLUSINYA
+	# -o ...  <-- Arahkan output ke lokasi yang sama dengan di launch.json
+	@echo "Building inserter..."
+	@gcc -g -I src -o src/external/external-inserter $(INSERTER_C_FILES)
+	@echo "Build inserter complete."
