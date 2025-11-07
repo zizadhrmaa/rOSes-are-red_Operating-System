@@ -11,6 +11,9 @@
 #define FRAMEBUFFER_WIDTH 80
 #define FRAMEBUFFER_HEIGHT 25
 
+#define DEFAULT_FG_COLOR 0x0F
+#define DEFAULT_BG_COLOR 0x00
+
 /**
  * Terminal framebuffer
  * Resolution: 80x25
@@ -46,5 +49,9 @@ void framebuffer_set_cursor(uint8_t r, uint8_t c);
  *
  */
 void framebuffer_clear(void);
+
+void puts(char *str, uint8_t attribute);
+
+void putc(char c, uint8_t attribute);
 
 #endif

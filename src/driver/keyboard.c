@@ -281,11 +281,16 @@ void keyboard_state_deactivate(void)
   keyboard_state.keyboard_input_on = false;
 };
 
-// Get keyboard buffer value and flush the buffer - @param buf Pointer to char buffer
 void get_keyboard_buffer(char *buf)
 {
   if (buf != NULL)
   {
+    while (keyboard_state.keyboard_buffer == 0)
+    {
+      __asm__ volatile("sti");
+      __asm__ volatile("hlt");
+    }
+
     *buf = keyboard_state.keyboard_buffer;
     keyboard_state.keyboard_buffer = 0;
   }
