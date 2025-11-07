@@ -79,28 +79,45 @@ void set_tss_kernel_current_stack(void)
 
 void syscall(struct InterruptFrame frame)
 {
+    uint32_t ebx = frame.cpu.general.ebx;
+    uint32_t ecx = frame.cpu.general.ecx;
+    uint32_t edx = frame.cpu.general.edx;
+
     switch (frame.cpu.general.eax)
     {
     case 0:
-        *((int8_t *)frame.cpu.general.ecx) = read(
-            *(struct EXT2DriverRequest *)frame.cpu.general.ebx);
+        *((int8_t *)ecx) = read(
+            *(struct EXT2DriverRequest *)ebx);
         break;
     case 4:
-        get_keyboard_buffer((char *)frame.cpu.general.ebx);
+        get_keyboard_buffer((char *)ebx);
         break;
     case 5:
     {
-        char *buf_ptr = (char *)frame.cpu.general.ebx;
-        uint8_t color = (uint8_t)frame.cpu.general.ecx;
+        char *buf_ptr = (char *)ebx;
+        uint8_t color = (uint8_t)ecx;
         putc(*buf_ptr, color);
         break;
     }
     case 6:
-        puts((char *)frame.cpu.general.ebx, (uint8_t)frame.cpu.general.ecx);
+        puts((char *)ebx, (uint8_t)ecx);
         break;
     case 7:
         keyboard_state_activate();
         activate_keyboard_interrupt();
+        break;
+    case 10:
+        framebuffer_clear();
+        break;
+    case 11: // TODO: ls, list isi current working directory
+        break;
+    case 12: // TODO: stat, ngecek apakah
+        break;
+    case 13: // TODO: mkdir, buat file kosong
+        break;
+    case 14: // TODO: write
+        break;
+    case 15: // TODO: rm, hapus
         break;
     }
 }
