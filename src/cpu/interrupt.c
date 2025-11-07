@@ -119,5 +119,7 @@ void syscall(struct InterruptFrame frame)
         break;
     case 15: // TODO: rm, hapus
         break;
+    default:
+        puts("Unknown Syscall\n", 0xC);
     }
 }
