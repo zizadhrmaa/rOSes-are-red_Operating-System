@@ -51,3 +51,227 @@ void *memmove(void *dest, const void *src, size_t n)
 
     return dest;
 }
+
+/**
+ * Return the length of the null-terminated string s.
+ */
+size_t strlen(const char *s)
+{
+    const char *p = s;
+    while (*p)
+    {
+        p++;
+    }
+    return (size_t)(p - s);
+}
+
+/**
+ * Compare two null-terminated strings lexicographically.
+ * Returns <0 if s1<s2, 0 if equal, >0 if s1>s2.
+ */
+int strcmp(const char *s1, const char *s2)
+{
+    while (*s1 && (*s1 == *s2))
+    {
+        s1++;
+        s2++;
+    }
+    return (int)((unsigned char)*s1 - (unsigned char)*s2);
+}
+
+/**
+ * Locate the last occurrence of c in the string s.
+ * Returns a pointer to the character, or NULL if not found.
+ */
+char *strrchr(const char *s, int c)
+{
+    const char *last = NULL;
+    char ch = (char)c;
+    while (*s)
+    {
+        if (*s == ch)
+            last = s;
+        s++;
+    }
+    if (ch == '\0')
+        return (char *)s;
+    return (char *)last;
+}
+
+/**
+ * Concatenate src to the end of dest.
+ * dest must have enough space.
+ * Returns dest.
+ */
+char *strcat(char *dest, const char *src)
+{
+    char *d = dest;
+    while (*d)
+        d++;
+    while ((*d++ = *src++))
+        ;
+    return dest;
+}
+
+int sprintf(char *buf, const char *fmt, ...)
+{
+    va_list args;
+    va_start(args, fmt);
+    char *p = buf;
+    for (; *fmt; fmt++)
+    {
+        if (*fmt != '%')
+        {
+            *p++ = *fmt;
+            continue;
+        }
+
+        fmt++;
+        int width = 0, pad_zero = 0;
+
+        // Check for padding
+        if (*fmt == '0')
+        {
+            pad_zero = 1;
+            fmt++;
+            while (*fmt >= '0' && *fmt <= '9')
+            {
+                width = width * 10 + (*fmt - '0');
+                fmt++;
+            }
+        }
+
+        if (*fmt == 'd')
+        {
+            int val = va_arg(args, int);
+            char tmp[16];
+            int i = 0, neg = 0;
+            if (val < 0)
+            {
+                neg = 1;
+                val = -val;
+            }
+            do
+            {
+                tmp[i++] = '0' + (val % 10);
+                val /= 10;
+            } while (val);
+
+            if (neg)
+                tmp[i++] = '-';
+
+            // Add padding
+            while (i < width)
+                tmp[i++] = pad_zero ? '0' : ' ';
+
+            while (i--)
+                *p++ = tmp[i];
+        }
+        else if (*fmt == 's')
+        {
+            char *s = va_arg(args, char *);
+            while (*s)
+                *p++ = *s++;
+        }
+        else if (*fmt == 'c')
+        {
+            char c = (char)va_arg(args, int);
+            *p++ = c;
+        }
+        else
+        {
+            *p++ = '%';
+            *p++ = *fmt;
+        }
+    }
+
+    *p = '\0';
+    va_end(args);
+    return (int)(p - buf);
+}
+
+int str_to_int(const char *s)
+{
+    int res = 0;
+    while (*s >= '0' && *s <= '9')
+    {
+        res = res * 10 + (*s - '0');
+        s++;
+    }
+    return res;
+}
+
+char *strcpy(char *dest, const char *src)
+{
+    if (dest == NULL || src == NULL)
+    {
+        return NULL;
+    }
+
+    char *original_dest = dest;
+
+    while ((*dest++ = *src++) != '\0')
+        ;
+
+    return original_dest;
+}
+
+static char *g_last_token = NULL;
+
+static int is_delimiter(char c, const char *delim)
+{
+    while (*delim != '\0')
+    {
+        if (c == *delim)
+        {
+            return 1;
+        }
+        delim++;
+    }
+    return 0;
+}
+
+char *strtok(char *str, const char *delim)
+{
+    char *token_start;
+
+    if (str != NULL)
+    {
+        g_last_token = str;
+    }
+    else if (g_last_token == NULL)
+    {
+        return NULL;
+    }
+
+    while (*g_last_token != '\0' && is_delimiter(*g_last_token, delim))
+    {
+        g_last_token++;
+    }
+
+    if (*g_last_token == '\0')
+    {
+        g_last_token = NULL;
+        return NULL;
+    }
+
+    token_start = g_last_token;
+
+    while (*g_last_token != '\0' && !is_delimiter(*g_last_token, delim))
+    {
+        g_last_token++;
+    }
+
+    if (*g_last_token == '\0')
+    {
+        g_last_token = NULL;
+    }
+    else
+    {
+        *g_last_token = '\0';
+
+        g_last_token++;
+    }
+
+    return token_start;
+}

@@ -5,11 +5,14 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#define FRAMEBUFFER_MEMORY_OFFSET ((uint8_t *)0xB8000)
+#define FRAMEBUFFER_MEMORY_OFFSET ((uint8_t *)0xC00B8000)
 #define CURSOR_PORT_CMD 0x03D4
 #define CURSOR_PORT_DATA 0x03D5
 #define FRAMEBUFFER_WIDTH 80
 #define FRAMEBUFFER_HEIGHT 25
+
+#define DEFAULT_FG_COLOR 0x0F
+#define DEFAULT_BG_COLOR 0x00
 
 /**
  * Terminal framebuffer
@@ -46,5 +49,9 @@ void framebuffer_set_cursor(uint8_t r, uint8_t c);
  *
  */
 void framebuffer_clear(void);
+
+void puts(char *str, uint8_t attribute);
+
+void putc(char c, uint8_t attribute);
 
 #endif

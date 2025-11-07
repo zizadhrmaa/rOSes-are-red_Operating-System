@@ -3,6 +3,8 @@
 #include "header/cpu/interrupt.h"
 #include "header/cpu/portio.h"
 #include "header/driver/keyboard.h"
+#include "header/filesystem/ext2.h"
+#include "header/text/framebuffer.h"
 
 void io_wait(void)
 {
@@ -49,6 +51,9 @@ void main_interrupt_handler(struct InterruptFrame frame)
     case PIC1_OFFSET + IRQ_KEYBOARD:
         keyboard_isr();
         break;
+    case 0x30:
+        syscall(frame);
+        break;
     default:
         break;
     }
@@ -57,4 +62,64 @@ void main_interrupt_handler(struct InterruptFrame frame)
 void activate_keyboard_interrupt(void)
 {
     out(PIC1_DATA, in(PIC1_DATA) & ~(1 << IRQ_KEYBOARD));
+}
+
+struct TSSEntry _interrupt_tss_entry = {
+    .ss0 = GDT_KERNEL_DATA_SEGMENT_SELECTOR,
+};
+
+void set_tss_kernel_current_stack(void)
+{
+    uint32_t stack_ptr;
+    // Reading base stack frame instead esp
+    __asm__ volatile("mov %%ebp, %0" : "=r"(stack_ptr) : /* <Empty> */);
+    // Add 8 because 4 for ret address and other 4 is for stack_ptr variable
+    _interrupt_tss_entry.esp0 = stack_ptr + 8;
+}
+
+void syscall(struct InterruptFrame frame)
+{
+    uint32_t ebx = frame.cpu.general.ebx;
+    uint32_t ecx = frame.cpu.general.ecx;
+    uint32_t edx = frame.cpu.general.edx;
+
+    switch (frame.cpu.general.eax)
+    {
+    case 0:
+        *((int8_t *)ecx) = read(
+            *(struct EXT2DriverRequest *)ebx);
+        break;
+    case 4:
+        get_keyboard_buffer((char *)ebx);
+        break;
+    case 5:
+    {
+        char *buf_ptr = (char *)ebx;
+        uint8_t color = (uint8_t)ecx;
+        putc(*buf_ptr, color);
+        break;
+    }
+    case 6:
+        puts((char *)ebx, (uint8_t)ecx);
+        break;
+    case 7:
+        keyboard_state_activate();
+        activate_keyboard_interrupt();
+        break;
+    case 10:
+        framebuffer_clear();
+        break;
+    case 11: // TODO: ls, list isi current working directory
+        break;
+    case 12: // TODO: stat, ngecek apakah
+        break;
+    case 13: // TODO: mkdir, buat file kosong
+        break;
+    case 14: // TODO: write
+        break;
+    case 15: // TODO: rm, hapus
+        break;
+    default:
+        puts("Unknown Syscall\n", 0xC);
+    }
 }

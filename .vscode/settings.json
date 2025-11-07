@@ -6,6 +6,9 @@
         "stdint.h": "c",
         "portio.h": "c",
         "string.h": "c",
-        "framebuffer.h": "c"
+        "framebuffer.h": "c",
+        "disk.h": "c",
+        "keyboard.h": "c",
+        "ext2.h": "c"
     },
 }

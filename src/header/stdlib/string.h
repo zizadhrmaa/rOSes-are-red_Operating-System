@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdarg.h>
 
 /**
  * C standard memset, check man memset or
@@ -52,4 +53,64 @@ int memcmp(const void *s1, const void *s2, size_t n);
  */
 void *memmove(void *dest, const void *src, size_t n);
 
-#endif
+#/**
+ * C standard strlen, returns length of a null-terminated string
+ * 
+ * @param s Pointer to null-terminated string
+ * @return Number of characters preceding the null terminator
+*/
+size_t strlen(const char *s);
+
+/**
+ * C standard strcmp, lexicographically compare two null-terminated strings
+ *
+ * @param s1 Pointer to first string
+ * @param s2 Pointer to second string
+ * @return Integer less than, equal to, or greater than zero if s1 is found,
+ * respectively, to be less than, to match, or be greater than s2
+ */
+int strcmp(const char *s1, const char *s2);
+
+/**
+ * C standard strrchr, locate last occurrence of character in string
+ *
+ * @param s Pointer to null-terminated string
+ * @param c Character to locate (converted to char)
+ * @return Pointer to the last occurrence of c in s, or NULL if not found
+ */
+char *strrchr(const char *s, int c);
+
+/**
+ * C standard strcat, concatenate two null-terminated strings
+ *
+ * @param dest Pointer to destination string (must be large enough)
+ * @param src Pointer to source string
+ * @return Pointer to dest
+ */
+char *strcat(char *dest, const char *src);
+
+/**
+ * C standard sprintf, format and store a string
+ *
+ * @note This is a simplified version of sprintf, only supports %d, %s, and %c
+ * @param buf Pointer to destination buffer
+ * @param fmt Pointer to format string
+ * @param ... Additional arguments to format
+ * @return Number of characters written to buf
+ */
+int sprintf(char *buf, const char *fmt, ...);
+
+/**
+ * Convert a string to an integer
+ *
+ * @param s Pointer to null-terminated string
+ * @return Integer value of the string
+ * @note Similiar to `stoi`, but only supports decimal strings (0-9)
+ */
+int str_to_int(const char *s);
+
+char *strcpy(char *dest, const char *src);
+
+char *strtok(char *str, const char *delim);
+
+#endif /* _STRING_H */
