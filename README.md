@@ -1,4 +1,4 @@
-<img src="reze.gif" alt="Credit to Best Anime Movie 2025: Chainsaw Man – The Movie: Reze Arc" width="50%" length="100%>
+<img src="reze.gif" alt="Credit to Best Anime Movie 2025: Chainsaw Man – The Movie: Reze Arc" width="50%" length="100%">
 
 # Template Dasar IF2130 Sistem Operasi - 2025/2026
 Template dasar untuk Tugas Besar IF2130 - Sistem Operasi 2025/2026
