@@ -275,3 +275,30 @@ char *strtok(char *str, const char *delim)
 
     return token_start;
 }
+
+char *strstr(const char *haystack, const char *needle)
+{
+    if (*needle == '\0')
+    {
+        return (char *)haystack;
+    }
+
+    for (const char *h = haystack; *h != '\0'; h++)
+    {
+        const char *h_temp = h;
+        const char *n = needle;
+
+        while (*h_temp == *n && *h_temp != '\0')
+        {
+            h_temp++;
+            n++;
+        }
+
+        if (*n == '\0')
+        {
+            return (char *)h;
+        }
+    }
+
+    return NULL;
+}

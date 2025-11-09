@@ -34,6 +34,8 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
 }
 
 char g_cwd[1024]; // current working directory
+char newline = '\n';
+char backspace = '\b';
 
 int parse_input(char *input_buffer, char *argv[])
 {
@@ -53,8 +55,6 @@ void read_line(char *buffer)
 {
     char c = 0;
     int index = 0;
-    char newline = '\n';
-    char backspace = '\b';
 
     while (index < MAX_CMD_LEN - 1)
     {
@@ -87,6 +87,76 @@ void read_line(char *buffer)
     syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
 }
 
+void build_full_path(char *full_path, const char *path)
+{
+    if (path[0] == '/')
+    {
+        strcpy(full_path, path);
+    }
+    else
+    {
+        strcpy(full_path, g_cwd);
+        if (strcmp(g_cwd, "/") != 0)
+        {
+            strcat(full_path, "/");
+        }
+        strcat(full_path, path);
+    }
+}
+
+void find_recursive(const char *current_path, const char *target_name)
+{
+    char ls_buffer[MAX_CMD_LEN];
+    char path_buffer[MAX_PATH_LEN];
+    char full_path[MAX_PATH_LEN];
+    int32_t retcode = -1;
+
+    memset(ls_buffer, 0, MAX_CMD_LEN);
+    syscall(SYS_LS, (uint32_t)current_path, (uint32_t)ls_buffer, (uint32_t)&retcode);
+
+    if (retcode != 0)
+    {
+        return; // Gagal 'ls' di path ini
+    }
+
+    char *entry_name = strtok(ls_buffer, "\n");
+    while (entry_name != NULL)
+    {
+        if (strcmp(entry_name, target_name) == 0)
+        {
+            strcpy(full_path, current_path);
+            if (strcmp(current_path, "/") != 0)
+            {
+                strcat(full_path, "/");
+            }
+            strcat(full_path, entry_name);
+
+            syscall(SYS_PUTS, (uint32_t)full_path, 0xF, 0);
+            char newline = '\n';
+            syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
+        }
+
+        if (strcmp(entry_name, ".") != 0 && strcmp(entry_name, "..") != 0)
+        {
+            strcpy(path_buffer, current_path);
+            if (strcmp(current_path, "/") != 0)
+            {
+                strcat(path_buffer, "/");
+            }
+            strcat(path_buffer, entry_name);
+
+            retcode = -1;
+            syscall(SYS_STAT, (uint32_t)path_buffer, (uint32_t)&retcode, 0);
+
+            if (retcode == 0)
+            {
+                find_recursive(path_buffer, target_name);
+            }
+        }
+        entry_name = strtok(NULL, "\n");
+    }
+}
+
 void handle_cd(int argc, char *argv[])
 {
     if (argc != 2)
@@ -97,6 +167,11 @@ void handle_cd(int argc, char *argv[])
 
     char *target = argv[1];
     char new_path[MAX_PATH_LEN];
+
+    if (strcmp(target, ".") == 0)
+    {
+        return;
+    }
 
     if (strcmp(target, "..") == 0)
     {
@@ -167,12 +242,122 @@ void handle_cat(int argc, char *argv[])
     if (retcode == 0)
     {
         syscall(SYS_PUTS, (uint32_t)file_buffer, 0xF, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
     }
     else
     {
         syscall(SYS_PUTS, (uint32_t)"File tidak ditemukan.\n", 0xC, 0);
     }
 }
+
+void handle_grep(int argc, char *argv[])
+{
+    if (argc != 3)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: grep <pattern> <file>\n", 0xC, 0);
+        return;
+    }
+
+    char *pattern = argv[1];
+    char *file_path = argv[2];
+
+    char file_buffer[MAX_CMD_LEN];
+    memset(file_buffer, 0, MAX_CMD_LEN);
+    int32_t retcode = -1;
+
+    char full_path[MAX_PATH_LEN];
+    build_full_path(full_path, file_path);
+
+    syscall(SYS_READ, (uint32_t)full_path, (uint32_t)file_buffer, (uint32_t)&retcode);
+
+    if (retcode != 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"File tidak ditemukan.\n", 0xC, 0);
+        return;
+    }
+
+    char *line = strtok(file_buffer, "\n");
+    char newline = '\n';
+    while (line != NULL)
+    {
+        if (strstr(line, pattern) != NULL)
+        {
+            syscall(SYS_PUTS, (uint32_t)line, 0xF, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
+        }
+        line = strtok(NULL, "\n");
+    }
+}
+
+// void handle_mv(int argc, char *argv[])
+// {
+//     if (argc != 3)
+//     {
+//         syscall(SYS_PUTS, (uint32_t)"Penggunaan: mv <sumber> <tujuan>\n", 0xC, 0);
+//         return;
+//     }
+
+//     char *source_path_arg = argv[1];
+//     char *dest_path_arg = argv[2];
+
+//     char source_full_path[MAX_PATH_LEN];
+//     char dest_full_path[MAX_PATH_LEN];
+
+//     build_full_path(source_full_path, source_path_arg);
+//     build_full_path(dest_full_path, dest_path_arg);
+
+//     char read_buf[MAX_CMD_LEN];
+//     memset(read_buf, 0, MAX_CMD_LEN);
+//     int32_t ret_read = -1;
+
+//     syscall(SYS_READ, (uint32_t)source_full_path, (uint32_t)read_buf, (uint32_t)&ret_read);
+//     if (ret_read == 0)
+//     {
+//         int32_t ret_write = -1;
+//         uint32_t file_size = strlen(read_buf);
+//         syscall(SYS_WRITE, (uint32_t)dest_full_path, (uint32_t)read_buf, (uint32_t)file_size, (uint32_t)&ret_write);
+
+//         if (ret_write != 0)
+//         {
+//             syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan.\n", 0xC, 0);
+//             return; // Gagal mv
+//         }
+//     }
+//     else
+//     {
+//         syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber.\n", 0xC, 0);
+//         return; // Gagal mv
+//     }
+
+//     char rm_parent_path[MAX_PATH_LEN];
+//     char rm_name[MAX_PATH_LEN];
+//     strcpy(rm_parent_path, source_full_path);
+
+//     char *last_slash = strrchr(rm_parent_path, '/');
+//     if (last_slash == NULL)
+//     {
+//         syscall(SYS_PUTS, (uint32_t)"Gagal mem-parsing path rm.\n", 0xC, 0);
+//         return;
+//     }
+
+//     if (last_slash == rm_parent_path)
+//     {
+//         strcpy(rm_name, last_slash + 1);
+//         rm_parent_path[1] = '\0';
+//     }
+//     else
+//     {
+//         strcpy(rm_name, last_slash + 1);
+//         *last_slash = '\0';
+//     }
+
+//     int32_t ret_rm = -1;
+//     syscall(SYS_RM, (uint32_t)rm_parent_path, (uint32_t)rm_name, (uint32_t)&ret_rm);
+//     if (ret_rm != 0)
+//     {
+//         syscall(SYS_PUTS, (uint32_t)"Gagal menghapus file sumber (mv tidak selesai).\n", 0xC, 0);
+//     }
+// }
 
 int main(void)
 {
@@ -187,9 +372,14 @@ int main(void)
 
     while (true)
     {
-        syscall(SYS_PUTS, (uint32_t)"rOSes_are_red:", 0x0B, 0);
-        syscall(SYS_PUTS, (uint32_t)g_cwd, 0x0B, 0);
-        syscall(SYS_PUTS, (uint32_t)"~$ ", 0x0B, 0);
+        syscall(SYS_PUTS, (uint32_t)"rOSes_are_red", 0x0A, 0);
+        syscall(SYS_PUTS, (uint32_t)":", 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)"~", 0x03, 0);
+        if (strcmp(g_cwd, "/"))
+        {
+            syscall(SYS_PUTS, (uint32_t)g_cwd, 0x0B, 0);
+        }
+        syscall(SYS_PUTS, (uint32_t)"$ ", 0x0F, 0);
 
         read_line(line_buffer);
 
@@ -280,6 +470,22 @@ int main(void)
         else if (strcmp(argv[0], "clear") == 0)
         {
             syscall(SYS_CLEAR, 0, 0, 0);
+        }
+        else if (strcmp(argv[0], "mv") == 0)
+        {
+            // handle_mv(argc, argv);
+        }
+        else if (strcmp(argv[0], "grep") == 0)
+        {
+            handle_grep(argc, argv);
+        }
+        else if (strcmp(argv[0], "find") == 0)
+        {
+            if (argc != 2)
+            {
+                syscall(SYS_PUTS, (uint32_t)"Penggunaan: find <nama>\n", 0xC, 0);
+            }
+            find_recursive("/", argv[1]);
         }
         else
         {

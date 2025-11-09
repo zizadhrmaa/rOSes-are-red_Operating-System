@@ -37,6 +37,17 @@ void kernel_setup(void)
     };
     read(request);
 
+    char file_content[] = "Ini adalah isi file di dalam folder parent.";
+    struct EXT2DriverRequest request_file;
+    request_file.buf = file_content;
+    request_file.name = "file.txt";
+    request_file.name_len = 8;
+    request_file.parent_inode = 1;
+    request_file.buffer_size = sizeof(file_content);
+    request_file.is_directory = false;
+
+    write(&request_file);
+
     // Set TSS $esp pointer and jump into shell
     set_tss_kernel_current_stack();
     kernel_execute_user_program((uint8_t *)0);

@@ -9,6 +9,7 @@
         "framebuffer.h": "c",
         "disk.h": "c",
         "keyboard.h": "c",
-        "ext2.h": "c"
+        "ext2.h": "c",
+        "interrupt.h": "c"
     },
 }

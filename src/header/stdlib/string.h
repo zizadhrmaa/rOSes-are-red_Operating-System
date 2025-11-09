@@ -113,4 +113,6 @@ char *strcpy(char *dest, const char *src);
 
 char *strtok(char *str, const char *delim);
 
+char *strstr(const char *haystack, const char *needle);
+
 #endif /* _STRING_H */

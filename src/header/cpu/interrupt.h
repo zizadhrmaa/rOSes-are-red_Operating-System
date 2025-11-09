@@ -176,4 +176,11 @@ void set_tss_kernel_current_stack(void);
 
 void syscall(struct InterruptFrame frame);
 
+int32_t ext2_read(const char *path, char *buffer);
+int32_t ext2_ls(const char *path, char *buffer);
+int32_t ext2_stat_dir(const char *path);
+int32_t ext2_mkdir(const char *path, const char *name);
+int32_t ext2_write(const char *path, const char *buffer, uint32_t size);
+int32_t ext2_rm(const char *path, const char *name);
+
 #endif

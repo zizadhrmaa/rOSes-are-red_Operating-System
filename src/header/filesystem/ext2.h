@@ -37,6 +37,7 @@
 #define EXT2_FT_DIR 2      // Directory
 #define EXT2_FT_NEXT 3     // Character Special File
 
+#define ROOT_INODE_NUM 1
 /**
  * EXT2DriverRequest
  * Derived dand modified from FAT32DriverRequest legacy IF2130 OS
