@@ -725,6 +725,36 @@ static int8_t add_entry_to_directory(struct EXT2Inode *parent_inode, uint32_t pa
     return -1;
 }
 
+static void deallocate_node_data_blocks(struct EXT2Inode *node)
+{
+    struct BlockBuffer temp_buffer;
+    uint32_t last_bgd_cache = 0;
+
+    uint32_t i_block_copy[15];
+    memcpy(i_block_copy, node->i_block, sizeof(i_block_copy));
+
+    deallocate_block(
+        i_block_copy, 12,
+        &temp_buffer, 0,
+        &last_bgd_cache, false);
+    deallocate_block(
+        &i_block_copy[12], 1,
+        &temp_buffer, 1,
+        &last_bgd_cache, false);
+    deallocate_block(
+        &i_block_copy[13], 1,
+        &temp_buffer, 2,
+        &last_bgd_cache, false);
+    deallocate_block(
+        &i_block_copy[14], 1,
+        &temp_buffer, 3,
+        &last_bgd_cache, false);
+
+    memset(node->i_block, 0, sizeof(node->i_block));
+    node->i_size = 0;
+    node->i_blocks = 0;
+}
+
 int8_t write(struct EXT2DriverRequest *request)
 {
     struct EXT2Inode parent_inode;
@@ -735,74 +765,132 @@ int8_t write(struct EXT2DriverRequest *request)
         return 2; // 2: invalid parent folder
     }
 
-    uint32_t existing_inode = find_inode_by_name(
+    uint32_t existing_inode_num = find_inode_by_name(
         &parent_inode, request->name, request->name_len);
-
-    if (existing_inode != 0)
-    {
-        return 1; // 1: file/folder already exist
-    }
-
-    uint32_t new_inode_num = allocate_node();
-    if (new_inode_num == 0)
-    {
-        return -1; // Disk penuh
-    }
-
-    struct EXT2Inode new_inode;
-    memset(&new_inode, 0, sizeof(struct EXT2Inode));
-    uint32_t prefered_bgd = inode_to_bgd(new_inode_num);
-
-    uint8_t file_type;
 
     if (request->is_directory)
     {
-        file_type = EXT2_FT_DIR;
+        if (existing_inode_num != 0)
+        {
+            return 1; // 1: file/folder already exist
+        }
 
+        uint32_t new_inode_num = allocate_node();
+        if (new_inode_num == 0)
+            return -1;
+        struct EXT2Inode new_inode;
+        memset(&new_inode, 0, sizeof(struct EXT2Inode));
+        uint32_t prefered_bgd = inode_to_bgd(new_inode_num);
         new_inode.i_mode = EXT2_S_IFDIR;
-
         init_directory_table(&new_inode, new_inode_num, request->parent_inode);
-
         g_bgd_table[prefered_bgd].bg_used_dirs_count++;
+        int8_t add_result = add_entry_to_directory(
+            &parent_inode, request->parent_inode,
+            new_inode_num, request->name, request->name_len, EXT2_FT_DIR);
+        if (add_result != 0)
+        {
+            deallocate_node(new_inode_num);
+            return -1;
+        }
+        sync_node(&parent_inode, request->parent_inode);
+        sync_node(&new_inode, new_inode_num);
     }
     else
     {
-        file_type = EXT2_FT_REG_FILE;
-        new_inode.i_mode = EXT2_S_IFREG;
-        new_inode.i_size = request->buffer_size;
+        struct EXT2Inode target_inode;
+        uint32_t target_inode_num;
+        uint32_t prefered_bgd;
 
-        if (new_inode.i_size > 0)
+        if (existing_inode_num != 0)
         {
-            allocate_node_blocks(request->buf, &new_inode, prefered_bgd);
+            target_inode_num = existing_inode_num;
+            read_inode(target_inode_num, &target_inode);
+            prefered_bgd = inode_to_bgd(target_inode_num);
+
+            if ((target_inode.i_mode & EXT2_S_IFDIR) != 0)
+            {
+                return 1;
+            }
+
+            deallocate_node_data_blocks(&target_inode);
+
+            target_inode.i_size = request->buffer_size;
+            if (target_inode.i_size > 0)
+            {
+                allocate_node_blocks(request->buf, &target_inode, prefered_bgd);
+            }
+            sync_node(&target_inode, target_inode_num);
+        }
+        else
+        {
+            target_inode_num = allocate_node();
+            if (target_inode_num == 0)
+                return -1;
+            memset(&target_inode, 0, sizeof(struct EXT2Inode));
+            prefered_bgd = inode_to_bgd(target_inode_num);
+            target_inode.i_mode = EXT2_S_IFREG;
+            target_inode.i_size = request->buffer_size;
+            if (target_inode.i_size > 0)
+            {
+                allocate_node_blocks(request->buf, &target_inode, prefered_bgd);
+            }
+            int8_t add_result = add_entry_to_directory(
+                &parent_inode, request->parent_inode,
+                target_inode_num, request->name, request->name_len, EXT2_FT_REG_FILE);
+            if (add_result != 0)
+            {
+                deallocate_node(target_inode_num);
+                return -1;
+            }
+            sync_node(&parent_inode, request->parent_inode);
+            sync_node(&target_inode, target_inode_num);
         }
     }
 
-    int8_t add_result = add_entry_to_directory(
-        &parent_inode, request->parent_inode,
-        new_inode_num, request->name, request->name_len, file_type);
-
-    if (add_result != 0)
-    {
-        deallocate_node(new_inode_num);
-        return -1;
-    }
-
-    sync_node(&parent_inode, request->parent_inode);
-
-    sync_node(&new_inode, new_inode_num);
-
     uint8_t temp_buffer[BLOCK_SIZE];
-
     memset(temp_buffer, 0, BLOCK_SIZE);
     memcpy(temp_buffer, &g_superblock, sizeof(struct EXT2Superblock));
     write_blocks(temp_buffer, 1, 1);
-
     memset(temp_buffer, 0, BLOCK_SIZE);
     memcpy(temp_buffer, g_bgd_table, sizeof(struct EXT2BlockGroupDescriptor) * GROUPS_COUNT);
     write_blocks(temp_buffer, 2, 1);
 
     return 0; // 0: success
-};
+}
+
+static void update_dot_dot_pointer(uint32_t dir_inode_num, uint32_t new_parent_ino)
+{
+    struct EXT2Inode dir_inode;
+    read_inode(dir_inode_num, &dir_inode);
+
+    uint32_t block_num = dir_inode.i_block[0];
+    if (block_num == 0)
+        return;
+
+    uint8_t local_buffer[BLOCK_SIZE];
+    read_blocks(local_buffer, block_num, 1);
+
+    struct EXT2DirectoryEntry *entry_dot = get_directory_entry(local_buffer, 0);
+
+    struct EXT2DirectoryEntry *entry_dot_dot = get_directory_entry(local_buffer, entry_dot->rec_len);
+
+    entry_dot_dot->inode = new_parent_ino;
+
+    write_blocks(local_buffer, block_num, 1);
+}
+
+static uint8_t get_file_type_from_inode(struct EXT2Inode *node)
+{
+    if ((node->i_mode & EXT2_S_IFDIR) != 0)
+    {
+        return EXT2_FT_DIR;
+    }
+    if ((node->i_mode & EXT2_S_IFREG) != 0)
+    {
+        return EXT2_FT_REG_FILE;
+    }
+    return EXT2_FT_UNKNOWN;
+}
 
 static int8_t remove_entry_from_directory(struct EXT2Inode *parent_inode, const char *name, uint8_t name_len)
 {
@@ -851,6 +939,83 @@ static int8_t remove_entry_from_directory(struct EXT2Inode *parent_inode, const 
     }
 
     return 1; // tidak ditemukan
+}
+
+int8_t rename_entry(uint32_t old_parent_ino, const char *old_name, uint32_t new_parent_ino, const char *new_name)
+{
+    uint8_t old_name_len = strlen(old_name);
+    uint8_t new_name_len = strlen(new_name);
+
+    if (old_name_len == 1 && old_name[0] == '.')
+        return -1;
+    if (old_name_len == 2 && old_name[0] == '.' && old_name[1] == '.')
+        return -1;
+
+    struct EXT2Inode old_parent_inode;
+    read_inode(old_parent_ino, &old_parent_inode);
+
+    struct EXT2Inode new_parent_inode;
+    if (old_parent_ino == new_parent_ino)
+    {
+        memcpy(&new_parent_inode, &old_parent_inode, sizeof(struct EXT2Inode));
+    }
+    else
+    {
+        read_inode(new_parent_ino, &new_parent_inode);
+    }
+
+    uint32_t target_inode_num = find_inode_by_name(&old_parent_inode, old_name, old_name_len);
+    if (target_inode_num == 0)
+    {
+        return 1; // 1: Not found
+    }
+
+    if (find_inode_by_name(&new_parent_inode, new_name, new_name_len) != 0)
+    {
+        return -1; // Gagal: Nama tujuan sudah ada
+    }
+
+    struct EXT2Inode target_inode;
+    read_inode(target_inode_num, &target_inode);
+    uint8_t file_type = get_file_type_from_inode(&target_inode);
+
+    int8_t rm_result = remove_entry_from_directory(&old_parent_inode, old_name, old_name_len);
+    if (rm_result != 0)
+    {
+        return -1; // Gagal menghapus entri lama
+    }
+    sync_node(&old_parent_inode, old_parent_ino);
+
+    int8_t add_result = add_entry_to_directory(
+        &new_parent_inode, new_parent_ino,
+        target_inode_num, new_name, new_name_len, file_type);
+
+    if (add_result != 0)
+    {
+        add_entry_to_directory(
+            &old_parent_inode, old_parent_ino,
+            target_inode_num, old_name, old_name_len, file_type);
+        return -1; // Gagal menambah entri baru
+    }
+
+    if (file_type == EXT2_FT_DIR && old_parent_ino != new_parent_ino)
+    {
+        update_dot_dot_pointer(target_inode_num, new_parent_ino);
+    }
+
+    sync_node(&new_parent_inode, new_parent_ino);
+
+    uint8_t temp_buffer[BLOCK_SIZE];
+
+    memset(temp_buffer, 0, BLOCK_SIZE);
+    memcpy(temp_buffer, &g_superblock, sizeof(struct EXT2Superblock));
+    write_blocks(temp_buffer, 1, 1);
+
+    memset(temp_buffer, 0, BLOCK_SIZE);
+    memcpy(temp_buffer, g_bgd_table, sizeof(struct EXT2BlockGroupDescriptor) * GROUPS_COUNT);
+    write_blocks(temp_buffer, 2, 1);
+
+    return 0; // Sukses
 }
 
 int8_t delete(struct EXT2DriverRequest request)

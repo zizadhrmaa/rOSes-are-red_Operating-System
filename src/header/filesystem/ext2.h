@@ -391,4 +391,6 @@ uint32_t find_inode_by_name(struct EXT2Inode *parent_inode, const char *name, ui
 
 void read_inode(uint32_t inode_num, struct EXT2Inode *out_node);
 
+int8_t rename_entry(uint32_t old_parent_ino, const char *old_name, uint32_t new_parent_ino, const char *new_name);
+
 #endif

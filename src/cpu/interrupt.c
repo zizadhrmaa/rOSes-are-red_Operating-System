@@ -304,6 +304,27 @@ int32_t ext2_rm(const char *path, const char *name)
     return (int32_t)ret;
 }
 
+int32_t ext2_rename(const char *old_path, const char *new_path)
+{
+    char old_name_buf[256];
+    uint32_t old_parent_ino;
+
+    char new_name_buf[256];
+    uint32_t new_parent_ino;
+
+    if (find_parent_inode_and_name(old_path, &old_parent_ino, old_name_buf) != 0)
+    {
+        return -1; // Gagal: sumber tidak ditemukan
+    }
+
+    if (find_parent_inode_and_name(new_path, &new_parent_ino, new_name_buf) != 0)
+    {
+        return -1; // Gagal: parent tujuan tidak valid
+    }
+
+    return (int32_t)rename_entry(old_parent_ino, old_name_buf, new_parent_ino, new_name_buf);
+}
+
 void syscall(struct InterruptFrame frame)
 {
     uint32_t ebx = frame.cpu.general.ebx;
@@ -353,6 +374,9 @@ void syscall(struct InterruptFrame frame)
         break;
     case 15: // rm, menghapus
         *retcode_ptr = ext2_rm((const char *)ebx, (const char *)ecx);
+        break;
+    case 16: // rename
+        *retcode_ptr = ext2_rename((const char *)ebx, (const char *)ecx);
         break;
     default:
         puts("Unknown Syscall\n", 0xC);
