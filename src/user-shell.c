@@ -42,6 +42,9 @@ char g_cwd[MAX_PATH_LEN]; // current working directory
 char newline = '\n';
 char backspace = '\b';
 
+static int matchstar(int c, const char *regexp, const char *text);
+static int matchhere(const char *regexp, const char *text);
+
 int parse_input(char *input_buffer, char *argv[])
 {
     int argc = 0;
@@ -292,6 +295,54 @@ static const char *get_basename(const char *path)
     }
 }
 
+static int matchstar(int c, const char *regexp, const char *text)
+{
+    if (matchhere(regexp, text))
+        return 1;
+
+    while (*text != '\0' && (*text == c || c == '.'))
+    {
+        text++;
+        if (matchhere(regexp, text))
+            return 1;
+    }
+
+    return 0;
+}
+
+static int matchhere(const char *regexp, const char *text)
+{
+    if (regexp[0] == '\0')
+        return 1;
+
+    if (regexp[1] == '*')
+        return matchstar(regexp[0], regexp + 2, text);
+
+    if (regexp[0] == '$' && regexp[1] == '\0')
+        return (*text == '\0');
+
+    if (*text != '\0' && (regexp[0] == '.' || regexp[0] == *text))
+        return matchhere(regexp + 1, text + 1);
+
+    return 0; // Tidak cocok
+}
+
+int regex_match(const char *pattern, const char *text)
+{
+    if (pattern[0] == '^')
+    {
+        return matchhere(pattern + 1, text);
+    }
+
+    do
+    {
+        if (matchhere(pattern, text))
+            return 1;
+    } while (*text++ != '\0');
+
+    return 0; // Tidak ada kecocokan di mana pun
+}
+
 void handle_cd(int argc, char *argv[])
 {
     if (argc != 2)
@@ -452,14 +503,16 @@ void handle_grep(int argc, char *argv[])
     char newline = '\n';
     while (line != NULL)
     {
-        if (strstr(line, pattern) != NULL)
+        if (regex_match(pattern, line) == 1)
         {
             syscall(SYS_PUTS, (uint32_t)line, 0xF, 0);
             syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
         }
+
         line = strtok(NULL, "\n");
     }
 }
+
 void handle_mv(int argc, char *argv[])
 {
     if (argc != 3)
