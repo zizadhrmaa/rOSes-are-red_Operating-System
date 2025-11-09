@@ -8,6 +8,9 @@
 #define MAX_ARGS 16
 #define FILE_BUFFER_SIZE 4096
 
+#define COLOR_FILE 0x0F   // Putih
+#define COLOR_FOLDER 0x0B // Biru Muda (Light Cyan)
+
 enum SYSCALL_NUMBERS
 {
     SYS_READ = 0,   // read(path, buffer, retcode)
@@ -327,6 +330,49 @@ void handle_mv(int argc, char *argv[])
     }
 }
 
+void handle_ls(void)
+{
+
+    char ls_buffer[FILE_BUFFER_SIZE];
+    int32_t retcode = -1;
+
+    syscall(SYS_LS, (uint32_t)g_cwd, (uint32_t)ls_buffer, (uint32_t)&retcode);
+
+    if (retcode == 0)
+    {
+        char *token = strtok(ls_buffer, "\n");
+        char newline = '\n';
+
+        while (token != NULL)
+        {
+            char full_path[MAX_PATH_LEN];
+            build_full_path(full_path, token);
+
+            int32_t stat_ret = -1;
+            syscall(SYS_STAT, (uint32_t)full_path, (uint32_t)&stat_ret, 0);
+
+            uint32_t color;
+            if (stat_ret == 0)
+            {
+                color = COLOR_FOLDER;
+            }
+            else
+            {
+                color = COLOR_FILE;
+            }
+
+            syscall(SYS_PUTS, (uint32_t)token, color, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, 0, 0);
+
+            token = strtok(NULL, "\n");
+        }
+    }
+    else
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori.\n", 0xC, 0);
+    }
+}
+
 int main(void)
 {
     char line_buffer[MAX_CMD_LEN];
@@ -364,14 +410,7 @@ int main(void)
         }
         else if (strcmp(argv[0], "ls") == 0)
         {
-            char ls_buffer[MAX_CMD_LEN];
-            int32_t retcode = -1;
-            syscall(SYS_LS, (uint32_t)g_cwd, (uint32_t)ls_buffer, (uint32_t)&retcode);
-
-            if (retcode == 0)
-            {
-                syscall(SYS_PUTS, (uint32_t)ls_buffer, 0xF, 0);
-            }
+            handle_ls();
         }
         else if (strcmp(argv[0], "cat") == 0)
         {
