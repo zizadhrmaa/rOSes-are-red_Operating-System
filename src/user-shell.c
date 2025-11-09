@@ -162,6 +162,123 @@ void find_recursive(const char *current_path, const char *target_name)
     }
 }
 
+int32_t copy_file(const char *source_path, const char *dest_path)
+{
+    char read_buf[FILE_BUFFER_SIZE];
+    memset(read_buf, 0, FILE_BUFFER_SIZE);
+    int32_t ret_read = -1;
+
+    syscall(SYS_READ, (uint32_t)source_path, (uint32_t)read_buf, (uint32_t)&ret_read);
+    if (ret_read != 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber: ", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)source_path, 0xC, 0);
+        syscall(SYS_PUTC, (uint32_t)'\n', 0xC, 0);
+        return -1;
+    }
+
+    int32_t ret_write = -1;
+    syscall(SYS_WRITE, (uint32_t)dest_path, (uint32_t)read_buf, (uint32_t)&ret_write);
+    if (ret_write != 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan: ", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)dest_path, 0xC, 0);
+        syscall(SYS_PUTC, (uint32_t)'\n', 0xC, 0);
+        return -1;
+    }
+
+    return 0; // Sukses
+}
+
+int32_t parse_path_for_parent(const char *full_path, char *parent_buf, char *name_buf)
+{
+    strcpy(parent_buf, full_path);
+    char *last_slash = strrchr(parent_buf, '/');
+
+    if (last_slash == NULL)
+    {
+        return -1; // Not valid path
+    }
+
+    if (last_slash == parent_buf)
+    {
+        strcpy(name_buf, last_slash + 1);
+        parent_buf[1] = '\0';
+    }
+    else
+    {
+        strcpy(name_buf, last_slash + 1);
+        *last_slash = '\0';
+    }
+    return 0;
+}
+
+int32_t copy_recursive(const char *source_path, const char *dest_path)
+{
+    int32_t stat_ret = -1;
+    syscall(SYS_STAT, (uint32_t)source_path, (uint32_t)&stat_ret, 0);
+
+    if (stat_ret != 0)
+    {
+        return copy_file(source_path, dest_path);
+    }
+    else
+    {
+        char nl = '\n';
+
+        char parent_path[MAX_PATH_LEN];
+        char name[MAX_PATH_LEN];
+        if (parse_path_for_parent(dest_path, parent_path, name) != 0)
+        {
+            syscall(SYS_PUTS, (uint32_t)"Gagal parse path mkdir.\n", 0xC, 0);
+            return -1;
+        }
+
+        int32_t ret_mkdir = -1;
+        syscall(SYS_MKDIR, (uint32_t)parent_path, (uint32_t)name, (uint32_t)&ret_mkdir);
+        if (ret_mkdir != 0)
+        {
+            syscall(SYS_PUTS, (uint32_t)"Gagal membuat direktori: ", 0xC, 0);
+            syscall(SYS_PUTS, (uint32_t)dest_path, 0xC, 0);
+            syscall(SYS_PUTC, (uint32_t)&nl, 0xC, 0);
+            return -1;
+        }
+
+        char ls_buffer[FILE_BUFFER_SIZE];
+        int32_t ret_ls = -1;
+        syscall(SYS_LS, (uint32_t)source_path, (uint32_t)ls_buffer, (uint32_t)&ret_ls);
+        if (ret_ls != 0)
+        {
+            syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori: ", 0xC, 0);
+            syscall(SYS_PUTS, (uint32_t)source_path, 0xC, 0);
+            syscall(SYS_PUTC, (uint32_t)&nl, 0xC, 0);
+            return -1;
+        }
+
+        char *token = strtok(ls_buffer, "\n");
+        while (token != NULL)
+        {
+            char new_src_path[MAX_PATH_LEN];
+            char new_dest_path[MAX_PATH_LEN];
+
+            strcpy(new_src_path, source_path);
+            if (strcmp(source_path, "/") != 0)
+                strcat(new_src_path, "/");
+            strcat(new_src_path, token);
+
+            strcpy(new_dest_path, dest_path);
+            if (strcmp(dest_path, "/") != 0)
+                strcat(new_dest_path, "/");
+            strcat(new_dest_path, token);
+
+            copy_recursive(new_src_path, new_dest_path);
+
+            token = strtok(NULL, "\n");
+        }
+    }
+    return 0;
+}
+
 static const char *get_basename(const char *path)
 {
     const char *basename = strrchr(path, '/');
@@ -235,6 +352,43 @@ void handle_cd(int argc, char *argv[])
     else
     {
         syscall(SYS_PUTS, (uint32_t)"Direktori tidak ditemukan.\n", 0xC, 0);
+    }
+}
+
+void handle_cp(int argc, char *argv[])
+{
+    if (argc != 3)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cp <sumber> <tujuan>\n", 0xC, 0);
+        return;
+    }
+
+    char source_full_path[MAX_PATH_LEN];
+    char dest_full_path[MAX_PATH_LEN];
+    build_full_path(source_full_path, argv[1]);
+    build_full_path(dest_full_path, argv[2]);
+
+    int32_t stat_ret = -1;
+    syscall(SYS_STAT, (uint32_t)dest_full_path, (uint32_t)&stat_ret, 0);
+
+    if (stat_ret == 0)
+    {
+        const char *source_basename = get_basename(source_full_path);
+        if (strcmp(dest_full_path, "/") != 0)
+        {
+            strcat(dest_full_path, "/"); // Tambah slash
+        }
+        strcat(dest_full_path, source_basename); // Tambah nama file
+    }
+
+    syscall(SYS_PUTS, (uint32_t)"Menyalin...\n", 0x0F, 0);
+    if (copy_recursive(source_full_path, dest_full_path) == 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Selesai.\n", 0x0F, 0);
+    }
+    else
+    {
+        syscall(SYS_PUTS, (uint32_t)"Penyalinan gagal.\n", 0x0C, 0);
     }
 }
 
@@ -433,49 +587,9 @@ int main(void)
             }
         }
         else if (strcmp(argv[0], "cp") == 0)
-            if (argc != 3)
-            {
-                syscall(SYS_PUTS, (uint32_t)"Penggunaan: cp <sumber> <tujuan>\n", 0xC, 0);
-            }
-            else
-            {
-                char read_buf[FILE_BUFFER_SIZE];
-                memset(read_buf, 0, FILE_BUFFER_SIZE);
-                int32_t ret_read = -1;
-                char source_full_path[MAX_PATH_LEN];
-                char dest_full_path[MAX_PATH_LEN];
-
-                build_full_path(source_full_path, argv[1]);
-                build_full_path(dest_full_path, argv[2]);
-
-                int32_t stat_ret = -1;
-                syscall(SYS_STAT, (uint32_t)dest_full_path, (uint32_t)&stat_ret, 0);
-
-                if (stat_ret == 0)
-                {
-                    const char *source_basename = get_basename(source_full_path);
-                    if (strcmp(dest_full_path, "/") != 0)
-                    {
-                        strcat(dest_full_path, "/");
-                    }
-                    strcat(dest_full_path, source_basename);
-                }
-
-                syscall(SYS_READ, (uint32_t)source_full_path, (uint32_t)read_buf, (uint32_t)&ret_read);
-                if (ret_read == 0)
-                {
-                    int32_t ret_write = -1;
-                    syscall(SYS_WRITE, (uint32_t)dest_full_path, (uint32_t)read_buf, (uint32_t)&ret_write);
-                    if (ret_write != 0)
-                    {
-                        syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan.\n", 0xC, 0);
-                    }
-                }
-                else
-                {
-                    syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber.\n", 0xC, 0);
-                }
-            }
+        {
+            handle_cp(argc, argv);
+        }
         else if (strcmp(argv[0], "rm") == 0)
         {
             if (argc != 2)
