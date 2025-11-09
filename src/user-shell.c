@@ -6,6 +6,7 @@
 #define MAX_PATH_LEN 1024
 #define MAX_CMD_LEN (MAX_PATH_LEN * 2 + MAX_ARGS)
 #define MAX_ARGS 16
+#define FILE_BUFFER_SIZE 4096
 
 enum SYSCALL_NUMBERS
 {
@@ -33,7 +34,7 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
     __asm__ volatile("int $0x30");
 }
 
-char g_cwd[1024]; // current working directory
+char g_cwd[MAX_PATH_LEN]; // current working directory
 char newline = '\n';
 char backspace = '\b';
 
@@ -116,7 +117,7 @@ void find_recursive(const char *current_path, const char *target_name)
 
     if (retcode != 0)
     {
-        return; // Gagal 'ls' di path ini
+        return; // Gagal ls di path ini
     }
 
     char *entry_name = strtok(ls_buffer, "\n");
@@ -228,7 +229,7 @@ void handle_cat(int argc, char *argv[])
         return;
     }
 
-    char file_buffer[4096];
+    char file_buffer[FILE_BUFFER_SIZE];
     int32_t retcode = -1;
 
     char full_path[MAX_PATH_LEN];
@@ -261,8 +262,8 @@ void handle_grep(int argc, char *argv[])
     char *pattern = argv[1];
     char *file_path = argv[2];
 
-    char file_buffer[MAX_CMD_LEN];
-    memset(file_buffer, 0, MAX_CMD_LEN);
+    char file_buffer[FILE_BUFFER_SIZE];
+    memset(file_buffer, 0, FILE_BUFFER_SIZE);
     int32_t retcode = -1;
 
     char full_path[MAX_PATH_LEN];
@@ -289,75 +290,74 @@ void handle_grep(int argc, char *argv[])
     }
 }
 
-// void handle_mv(int argc, char *argv[])
-// {
-//     if (argc != 3)
-//     {
-//         syscall(SYS_PUTS, (uint32_t)"Penggunaan: mv <sumber> <tujuan>\n", 0xC, 0);
-//         return;
-//     }
+void handle_mv(int argc, char *argv[])
+{
+    if (argc != 3)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: mv <sumber> <tujuan>\n", 0xC, 0);
+        return;
+    }
 
-//     char *source_path_arg = argv[1];
-//     char *dest_path_arg = argv[2];
+    char *source_path_arg = argv[1];
+    char *dest_path_arg = argv[2];
 
-//     char source_full_path[MAX_PATH_LEN];
-//     char dest_full_path[MAX_PATH_LEN];
+    char source_full_path[MAX_PATH_LEN];
+    char dest_full_path[MAX_PATH_LEN];
 
-//     build_full_path(source_full_path, source_path_arg);
-//     build_full_path(dest_full_path, dest_path_arg);
+    build_full_path(source_full_path, source_path_arg);
+    build_full_path(dest_full_path, dest_path_arg);
 
-//     char read_buf[MAX_CMD_LEN];
-//     memset(read_buf, 0, MAX_CMD_LEN);
-//     int32_t ret_read = -1;
+    char read_buf[FILE_BUFFER_SIZE];
+    memset(read_buf, 0, FILE_BUFFER_SIZE);
+    int32_t ret_read = -1;
 
-//     syscall(SYS_READ, (uint32_t)source_full_path, (uint32_t)read_buf, (uint32_t)&ret_read);
-//     if (ret_read == 0)
-//     {
-//         int32_t ret_write = -1;
-//         uint32_t file_size = strlen(read_buf);
-//         syscall(SYS_WRITE, (uint32_t)dest_full_path, (uint32_t)read_buf, (uint32_t)file_size, (uint32_t)&ret_write);
+    syscall(SYS_READ, (uint32_t)source_full_path, (uint32_t)read_buf, (uint32_t)&ret_read);
+    if (ret_read == 0)
+    {
+        int32_t ret_write = -1;
+        syscall(SYS_WRITE, (uint32_t)dest_full_path, (uint32_t)read_buf, (uint32_t)&ret_write);
 
-//         if (ret_write != 0)
-//         {
-//             syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan.\n", 0xC, 0);
-//             return; // Gagal mv
-//         }
-//     }
-//     else
-//     {
-//         syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber.\n", 0xC, 0);
-//         return; // Gagal mv
-//     }
+        if (ret_write != 0)
+        {
+            syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan.\n", 0xC, 0);
+            return; // Gagal mv
+        }
+    }
+    else
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber.\n", 0xC, 0);
+        return; // Gagal mv
+    }
 
-//     char rm_parent_path[MAX_PATH_LEN];
-//     char rm_name[MAX_PATH_LEN];
-//     strcpy(rm_parent_path, source_full_path);
+    char rm_parent_path[MAX_PATH_LEN];
+    char rm_name[MAX_PATH_LEN];
+    strcpy(rm_parent_path, source_full_path);
 
-//     char *last_slash = strrchr(rm_parent_path, '/');
-//     if (last_slash == NULL)
-//     {
-//         syscall(SYS_PUTS, (uint32_t)"Gagal mem-parsing path rm.\n", 0xC, 0);
-//         return;
-//     }
+    char *last_slash = strrchr(rm_parent_path, '/');
+    if (last_slash == NULL)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal mem-parsing path rm.\n", 0xC, 0);
+        return;
+    }
 
-//     if (last_slash == rm_parent_path)
-//     {
-//         strcpy(rm_name, last_slash + 1);
-//         rm_parent_path[1] = '\0';
-//     }
-//     else
-//     {
-//         strcpy(rm_name, last_slash + 1);
-//         *last_slash = '\0';
-//     }
+    if (last_slash == rm_parent_path)
+    {
+        strcpy(rm_name, last_slash + 1);
+        rm_parent_path[1] = '\0';
+    }
+    else
+    {
+        strcpy(rm_name, last_slash + 1);
+        *last_slash = '\0';
+    }
 
-//     int32_t ret_rm = -1;
-//     syscall(SYS_RM, (uint32_t)rm_parent_path, (uint32_t)rm_name, (uint32_t)&ret_rm);
-//     if (ret_rm != 0)
-//     {
-//         syscall(SYS_PUTS, (uint32_t)"Gagal menghapus file sumber (mv tidak selesai).\n", 0xC, 0);
-//     }
-// }
+    int32_t ret_rm = -1;
+    syscall(SYS_RM, (uint32_t)rm_parent_path, (uint32_t)rm_name, (uint32_t)&ret_rm);
+    if (ret_rm != 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal menghapus file sumber (mv tidak selesai).\n", 0xC, 0);
+    }
+}
 
 int main(void)
 {
@@ -433,7 +433,8 @@ int main(void)
             }
             else
             {
-                char read_buf[4096];
+                char read_buf[FILE_BUFFER_SIZE];
+                memset(read_buf, 0, FILE_BUFFER_SIZE);
                 int32_t ret_read = -1;
                 syscall(SYS_READ, (uint32_t)argv[1], (uint32_t)read_buf, (uint32_t)&ret_read);
                 if (ret_read == 0)
@@ -467,13 +468,9 @@ int main(void)
                 }
             }
         }
-        else if (strcmp(argv[0], "clear") == 0)
-        {
-            syscall(SYS_CLEAR, 0, 0, 0);
-        }
         else if (strcmp(argv[0], "mv") == 0)
         {
-            // handle_mv(argc, argv);
+            handle_mv(argc, argv);
         }
         else if (strcmp(argv[0], "grep") == 0)
         {
@@ -486,6 +483,10 @@ int main(void)
                 syscall(SYS_PUTS, (uint32_t)"Penggunaan: find <nama>\n", 0xC, 0);
             }
             find_recursive("/", argv[1]);
+        }
+        else if (strcmp(argv[0], "clear") == 0)
+        {
+            syscall(SYS_CLEAR, 0, 0, 0);
         }
         else
         {
