@@ -11,6 +11,14 @@
 #define COLOR_FILE 0x0F   // Putih
 #define COLOR_FOLDER 0x0B // Biru Muda (Light Cyan)
 
+#define MAX_HISTORY 16
+#define COLOR_PROMPT 0x0B
+#define COLOR_TEXT 0x0F
+
+// Variabel Global untuk Command History
+static char g_history[MAX_HISTORY][MAX_CMD_LEN];
+static int g_history_count = 0;
+
 enum SYSCALL_NUMBERS
 {
     SYS_READ = 0,   // read(path, buffer, retcode)
@@ -41,6 +49,7 @@ void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
 char g_cwd[MAX_PATH_LEN]; // current working directory
 char newline = '\n';
 char backspace = '\b';
+char space = ' ';
 
 static int matchstar(int c, const char *regexp, const char *text);
 static int matchhere(const char *regexp, const char *text);
@@ -59,56 +68,182 @@ int parse_input(char *input_buffer, char *argv[])
     return argc;
 }
 
+static void clear_line_on_screen(int cursor_pos, int len)
+{
+    int i;
+    for (i = 0; i < cursor_pos; i++)
+    {
+        syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+    }
+    for (i = 0; i < len; i++)
+    {
+        syscall(SYS_PUTC, (uint32_t)&space, COLOR_TEXT, 0);
+    }
+    for (i = 0; i < len; i++)
+    {
+        syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+    }
+}
+
+static void redraw_line(const char *buffer, int len, int cursor_pos)
+{
+    syscall(SYS_PUTS, (uint32_t)buffer, COLOR_TEXT, 0);
+
+    int i;
+    for (i = 0; i < (len - cursor_pos); i++)
+    {
+        syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+    }
+}
+
 void read_line(char *buffer)
 {
     char c = 0;
-    int index = 0;
 
-    while (index < MAX_CMD_LEN - 1)
+    int buf_len = 0;
+    int cursor_pos = 0;
+
+    enum
+    {
+        STATE_NORMAL,
+        STATE_ESC,
+        STATE_BRACKET
+    } state = STATE_NORMAL;
+
+    int history_index = g_history_count;
+    char temp_buffer[MAX_CMD_LEN];
+    temp_buffer[0] = '\0';
+
+    memset(buffer, 0, MAX_CMD_LEN);
+
+    while (true)
     {
         syscall(SYS_GET_KB, (uint32_t)&c, 0, 0);
+        if (c == 0)
+            continue;
 
-        if (c == '\n')
+        if (state == STATE_NORMAL)
         {
-            buffer[index] = '\0';
-            syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
-            return;
-        }
-        else if (c == '\b')
-        {
-            if (index > 0)
+            if (c == '\n')
             {
-                index--;
-                buffer[index] = '\0';
-                syscall(SYS_PUTC, (uint32_t)&backspace, 0xF, 0);
+                buffer[buf_len] = '\0';
+                syscall(SYS_PUTC, (uint32_t)&newline, COLOR_TEXT, 0);
+                return;
+            }
+            else if (c == '\b')
+            {
+                if (cursor_pos > 0)
+                {
+                    memmove(&buffer[cursor_pos - 1], &buffer[cursor_pos], buf_len - cursor_pos);
+                    cursor_pos--;
+                    buf_len--;
+                    buffer[buf_len] = '\0';
+
+                    syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+                    syscall(SYS_PUTS, (uint32_t)&buffer[cursor_pos], COLOR_TEXT, 0);
+                    syscall(SYS_PUTC, (uint32_t)' ', COLOR_TEXT, 0);
+                    syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+
+                    int i;
+                    for (i = 0; i < (buf_len - cursor_pos); i++)
+                    {
+                        syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+                    }
+                }
+            }
+            else if (c == '\033')
+            {
+                state = STATE_ESC;
+            }
+            else if (c >= 32 && c <= 126)
+            {
+                if (buf_len < MAX_CMD_LEN - 1)
+                {
+                    if (cursor_pos == buf_len)
+                    {
+                        buffer[cursor_pos] = c;
+                        syscall(SYS_PUTC, (uint32_t)&c, COLOR_TEXT, 0);
+                    }
+                    else
+                    {
+                        memmove(&buffer[cursor_pos + 1], &buffer[cursor_pos], buf_len - cursor_pos);
+                        buffer[cursor_pos] = c;
+
+                        syscall(SYS_PUTS, (uint32_t)&buffer[cursor_pos], COLOR_TEXT, 0);
+
+                        int i;
+                        for (i = 0; i < (buf_len - cursor_pos); i++)
+                        {
+                            syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+                        }
+                    }
+                    buf_len++;
+                    cursor_pos++;
+                }
             }
         }
-        else if (c != 0)
+        else if (state == STATE_ESC)
         {
-            buffer[index] = c;
-            index++;
-            syscall(SYS_PUTC, (uint32_t)&c, 0xF, 0);
+            if (c == '[')
+                state = STATE_BRACKET;
+            else
+                state = STATE_NORMAL;
         }
-    }
-
-    buffer[index] = '\0';
-    syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
-}
-
-void build_full_path(char *full_path, const char *path)
-{
-    if (path[0] == '/')
-    {
-        strcpy(full_path, path);
-    }
-    else
-    {
-        strcpy(full_path, g_cwd);
-        if (strcmp(g_cwd, "/") != 0)
+        else if (state == STATE_BRACKET)
         {
-            strcat(full_path, "/");
+            state = STATE_NORMAL;
+            if (c == 'A')
+            {
+                if (history_index == g_history_count)
+                {
+                    strcpy(temp_buffer, buffer);
+                }
+                if (history_index > 0)
+                {
+                    history_index--;
+                    clear_line_on_screen(cursor_pos, buf_len);
+                    strcpy(buffer, g_history[history_index]);
+                    buf_len = strlen(buffer);
+                    cursor_pos = buf_len;
+                    redraw_line(buffer, buf_len, cursor_pos);
+                }
+            }
+            else if (c == 'B')
+            {
+                if (history_index < g_history_count)
+                {
+                    history_index++;
+                    clear_line_on_screen(cursor_pos, buf_len);
+                    if (history_index == g_history_count)
+                    {
+                        strcpy(buffer, temp_buffer);
+                    }
+                    else
+                    {
+                        strcpy(buffer, g_history[history_index]);
+                    }
+                    buf_len = strlen(buffer);
+                    cursor_pos = buf_len;
+                    redraw_line(buffer, buf_len, cursor_pos);
+                }
+            }
+            else if (c == 'C')
+            {
+                if (cursor_pos < buf_len)
+                {
+                    syscall(SYS_PUTC, (uint32_t)&buffer[cursor_pos], COLOR_TEXT, 0);
+                    cursor_pos++;
+                }
+            }
+            else if (c == 'D')
+            {
+                if (cursor_pos > 0)
+                {
+                    syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
+                    cursor_pos--;
+                }
+            }
         }
-        strcat(full_path, path);
     }
 }
 
@@ -406,6 +541,23 @@ void handle_cd(int argc, char *argv[])
     }
 }
 
+void build_full_path(char *full_path, const char *path)
+{
+    if (path[0] == '/')
+    {
+        strcpy(full_path, path);
+    }
+    else
+    {
+        strcpy(full_path, g_cwd);
+        if (strcmp(g_cwd, "/") != 0)
+        {
+            strcat(full_path, "/");
+        }
+        strcat(full_path, path);
+    }
+}
+
 void handle_cp(int argc, char *argv[])
 {
     if (argc != 3)
@@ -607,6 +759,21 @@ int main(void)
         if (line_buffer[0] == '\0')
         {
             continue;
+        }
+
+        if (g_history_count < MAX_HISTORY)
+        {
+            strcpy(g_history[g_history_count], line_buffer);
+            g_history_count++;
+        }
+        else
+        {
+            int i;
+            for (i = 1; i < MAX_HISTORY; i++)
+            {
+                strcpy(g_history[i - 1], g_history[i]);
+            }
+            strcpy(g_history[MAX_HISTORY - 1], line_buffer);
         }
 
         argc = parse_input(line_buffer, argv);

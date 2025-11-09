@@ -283,20 +283,35 @@ void keyboard_state_deactivate(void)
 
 void get_keyboard_buffer(char *buf)
 {
-  if (buf != NULL)
-  {
-    while (keyboard_state.keyboard_buffer == 0)
-    {
-      __asm__ volatile("sti");
-      __asm__ volatile("hlt");
-    }
+  if (buf == NULL)
+    return;
 
-    *buf = keyboard_state.keyboard_buffer;
-    keyboard_state.keyboard_buffer = 0;
+  while (keyboard_state.head == keyboard_state.tail)
+  {
+    __asm__ volatile("sti");
+    __asm__ volatile("hlt");
+    __asm__ volatile("cli");
   }
-};
+
+  *buf = keyboard_state.buffer[keyboard_state.head];
+
+  keyboard_state.head = (keyboard_state.head + 1) % KEYBOARD_RING_BUFFER_SIZE;
+}
 
 /* -- Keyboard Interrupt Service Routine -- */
+
+static void keyboard_buffer_push(char c)
+{
+  uint8_t next_tail = (keyboard_state.tail + 1) % KEYBOARD_RING_BUFFER_SIZE;
+
+  if (next_tail == keyboard_state.head)
+  {
+    return;
+  }
+
+  keyboard_state.buffer[keyboard_state.tail] = c;
+  keyboard_state.tail = next_tail;
+}
 
 /**
  * Handling keyboard interrupt & process scancodes into ASCII character.
@@ -306,42 +321,58 @@ void keyboard_isr(void)
 {
   uint8_t scancode = in(KEYBOARD_DATA_PORT);
 
-  if (keyboard_state.keyboard_input_on)
+  if (!keyboard_state.keyboard_input_on)
   {
-    if (scancode == EXTENDED_SCANCODE_BYTE)
+    pic_ack(IRQ_KEYBOARD);
+    return;
+  }
+
+  if (scancode == EXTENDED_SCANCODE_BYTE) // 0xE0
+  {
+    keyboard_state.read_extended_mode = true;
+  }
+  else if (keyboard_state.read_extended_mode)
+  {
+    keyboard_state.read_extended_mode = false;
+
+    switch (scancode)
     {
-      keyboard_state.read_extended_mode = true;
+    case EXT_SCANCODE_UP:           // 0x48
+      keyboard_buffer_push('\033'); // Escape
+      keyboard_buffer_push('[');
+      keyboard_buffer_push('A');
+      break;
+    case EXT_SCANCODE_DOWN: // 0x50
+      keyboard_buffer_push('\033');
+      keyboard_buffer_push('[');
+      keyboard_buffer_push('B');
+      break;
+    case EXT_SCANCODE_RIGHT: // 0x4D
+      keyboard_buffer_push('\033');
+      keyboard_buffer_push('[');
+      keyboard_buffer_push('C');
+      break;
+    case EXT_SCANCODE_LEFT: // 0x4B
+      keyboard_buffer_push('\033');
+      keyboard_buffer_push('[');
+      keyboard_buffer_push('D');
+      break;
     }
-    else if (keyboard_state.read_extended_mode)
+  }
+  else
+  {
+    if (scancode < 0x80)
     {
-      switch (scancode)
+      if (scancode == 0x01)
       {
-      case EXT_SCANCODE_UP:
-        keyboard_state.keyboard_buffer = KEY_UP_ARROW;
-        break;
-      case EXT_SCANCODE_RIGHT:
-        keyboard_state.keyboard_buffer = KEY_RIGHT_ARROW;
-        break;
-      case EXT_SCANCODE_DOWN:
-        keyboard_state.keyboard_buffer = KEY_DOWN_ARROW;
-        break;
-      case EXT_SCANCODE_LEFT:
-        keyboard_state.keyboard_buffer = KEY_LEFT_ARROW;
-        break;
-      default:
-        keyboard_state.keyboard_buffer = 0;
-        break;
+        keyboard_buffer_push('\033');
       }
-      keyboard_state.read_extended_mode = false;
-    }
-    else
-    {
-      if (scancode < 0x80)
+      else
       {
         char ascii_char = keyboard_scancode_1_to_ascii_map[scancode];
         if (ascii_char != 0)
         {
-          keyboard_state.keyboard_buffer = ascii_char;
+          keyboard_buffer_push(ascii_char);
         }
       }
     }

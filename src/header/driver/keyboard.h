@@ -19,6 +19,8 @@
 #define KEY_DOWN_ARROW -3
 #define KEY_LEFT_ARROW -4
 
+#define KEYBOARD_RING_BUFFER_SIZE 32
+
 /**
  * keyboard_scancode_1_to_ascii_map[256], Convert scancode values that correspond to ASCII printables
  * How to use this array: ascii_char = k[scancode]
@@ -39,6 +41,9 @@ struct KeyboardDriverState
     bool read_extended_mode;
     bool keyboard_input_on;
     char keyboard_buffer;
+    volatile char buffer[KEYBOARD_RING_BUFFER_SIZE];
+    volatile uint8_t head;
+    volatile uint8_t tail;
 } __attribute((packed));
 
 /* -- Driver Interfaces -- */

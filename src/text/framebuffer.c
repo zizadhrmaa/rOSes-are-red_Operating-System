@@ -83,18 +83,17 @@ void putc(char c, uint8_t attribute)
     uint8_t fg = attribute & 0x0F;
     uint8_t bg = (attribute & 0xF0) >> 4;
 
-    if (c == '\n')
-    {
-        g_cursor_col = 0;
-        g_cursor_row++;
-    }
-    else if (c == '\b')
+    if (c == '\b')
     {
         if (g_cursor_col > 0)
         {
             g_cursor_col--;
-            framebuffer_write(g_cursor_row, g_cursor_col, ' ', fg, bg);
         }
+    }
+    else if (c == '\n')
+    {
+        g_cursor_col = 0;
+        g_cursor_row++;
     }
     else
     {
