@@ -89,6 +89,11 @@ void putc(char c, uint8_t attribute)
         {
             g_cursor_col--;
         }
+        else if (g_cursor_row > 0)
+        {
+            g_cursor_row--;
+            g_cursor_col = FRAMEBUFFER_WIDTH - 1;
+        }
     }
     else if (c == '\n')
     {
