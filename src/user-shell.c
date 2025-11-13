@@ -141,7 +141,7 @@ void read_line(char *buffer)
 
                     syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
                     syscall(SYS_PUTS, (uint32_t)&buffer[cursor_pos], COLOR_TEXT, 0);
-                    syscall(SYS_PUTC, (uint32_t)' ', COLOR_TEXT, 0);
+                    syscall(SYS_PUTC, (uint32_t)&space, COLOR_TEXT, 0);
                     syscall(SYS_PUTC, (uint32_t)&backspace, COLOR_TEXT, 0);
 
                     int i;
@@ -311,7 +311,7 @@ int32_t copy_file(const char *source_path, const char *dest_path)
     {
         syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber: ", 0xC, 0);
         syscall(SYS_PUTS, (uint32_t)source_path, 0xC, 0);
-        syscall(SYS_PUTC, (uint32_t)'\n', 0xC, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
         return -1;
     }
 
@@ -321,7 +321,7 @@ int32_t copy_file(const char *source_path, const char *dest_path)
     {
         syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan: ", 0xC, 0);
         syscall(SYS_PUTS, (uint32_t)dest_path, 0xC, 0);
-        syscall(SYS_PUTC, (uint32_t)'\n', 0xC, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
         return -1;
     }
 
@@ -362,8 +362,6 @@ int32_t copy_recursive(const char *source_path, const char *dest_path)
     }
     else
     {
-        char nl = '\n';
-
         char parent_path[MAX_PATH_LEN];
         char name[MAX_PATH_LEN];
         if (parse_path_for_parent(dest_path, parent_path, name) != 0)
@@ -378,7 +376,7 @@ int32_t copy_recursive(const char *source_path, const char *dest_path)
         {
             syscall(SYS_PUTS, (uint32_t)"Gagal membuat direktori: ", 0xC, 0);
             syscall(SYS_PUTS, (uint32_t)dest_path, 0xC, 0);
-            syscall(SYS_PUTC, (uint32_t)&nl, 0xC, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
             return -1;
         }
 
@@ -389,7 +387,7 @@ int32_t copy_recursive(const char *source_path, const char *dest_path)
         {
             syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori: ", 0xC, 0);
             syscall(SYS_PUTS, (uint32_t)source_path, 0xC, 0);
-            syscall(SYS_PUTC, (uint32_t)&nl, 0xC, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
             return -1;
         }
 
