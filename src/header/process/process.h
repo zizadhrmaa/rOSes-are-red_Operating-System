@@ -106,10 +106,6 @@ struct ProcessManagerState {
     uint32_t last_pid;
 } __attribute__((packed));
 
-extern struct ProcessControlBlock _process_list[PROCESS_COUNT_MAX];
-
-extern struct ProcessManagerState process_manager_state;
-
 // ==================== END TAMBAHAN PCB ====================
 
 /**

@@ -37,9 +37,28 @@ void kernel_setup(void){
     set_tss_kernel_current_stack();
 
     // Create & execute process 0
-    process_create_user_process(request);
-    paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr);
+    int32_t result = process_create_user_process(request);
+
+    if (result != PROCESS_CREATE_SUCCESS) {
+        // Handle error - bisa print error message atau halt
+        framebuffer_write(0, 0, 'E', 0xF, 0x4);  // Red 'E' for error
+        framebuffer_write(0, 1, 'R', 0xF, 0x4);
+        framebuffer_write(0, 2, 'R', 0xF, 0x4);
+        while(true);
+    }
+
+    // Get the created process (should be at index 0 for first process)
+    struct ProcessControlBlock *first_process = process_get_pcb_by_index(0);
+    if (first_process == NULL) {
+        while(true);  // Should never happen but safety check
+    }
+
+    paging_use_page_directory(first_process->context.page_directory_virtual_addr);
     kernel_execute_user_program((void*) 0x0);
+
+    // process_create_user_process(request);
+    // paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr);
+    // kernel_execute_user_program((void*) 0x0);
 }
 
 // void kernel_setup(void)
