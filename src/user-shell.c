@@ -198,34 +198,51 @@ void handle_ps(void)
     }
 }
 
+static bool is_number(const char *s)
+{
+    if (*s == '\0')
+        return false;
+    for (int i = 0; s[i]; i++)
+        if (s[i] < '0' || s[i] > '9')
+            return false;
+    return true;
+}
+
 void handle_kill(int argc, char *argv[])
 {
     if (argc != 2)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: kill <pid>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: kill <pid | nama>\n", 0xC, 0);
         return;
     }
 
-    uint32_t target_pid = str_to_uint(argv[1]);
+    uint32_t target_pid = 0;
+
+    if (is_number(argv[1]))
+    {
+        target_pid = str_to_uint(argv[1]);
+    }
+    else
+    {
+        target_pid = find_pid_by_name(argv[1]); // kamu harus implement
+    }
 
     if (target_pid == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Tidak dapat menghentikan PID 0.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"PID tidak valid atau proses tidak ditemukan.\n", 0xC, 0);
         return;
     }
 
     int32_t retcode = -1;
-    syscall(SYS_DESTROY, (uint32_t)target_pid, 0, (uint32_t)&retcode);
+    syscall(SYS_DESTROY, target_pid, 0, (uint32_t)&retcode);
 
     if (retcode == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Proses PID ", 0x0F, 0);
-        syscall(SYS_PUTS, (uint32_t)argv[1], 0x0F, 0);
-        syscall(SYS_PUTS, (uint32_t)" berhasil dihentikan.\n", 0x0A, 0);
+        syscall(SYS_PUTS, (uint32_t)"Proses dihentikan.\n", 0xA, 0);
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal menghentikan proses (PID tidak ditemukan).\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal menghentikan proses.\n", 0xC, 0);
     }
 }
 

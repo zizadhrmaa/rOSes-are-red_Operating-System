@@ -313,3 +313,16 @@ struct ProcessControlBlock *process_get_pcb_by_index(uint32_t index)
         return NULL;
     return &_process_list[index];
 }
+
+uint32_t find_pid_by_name(const char *name)
+{
+    for (int i = 0; i < PROCESS_COUNT_MAX; i++)
+    {
+        if (process_manager_state.process_slot_used[i] &&
+            strcmp(_process_list[i].metadata.process_name, name) == 0)
+        {
+            return _process_list[i].metadata.process_id;
+        }
+    }
+    return 0;
+}
