@@ -3,6 +3,7 @@
 #include "header/stdlib/string.h"
 #include "header/cpu/gdt.h"
 #include "header/filesystem/ext2.h"
+#include "header/text/framebuffer.h"
 
 // ==================== PROCESS CONTROL BLOCK LIST ====================
 
@@ -266,7 +267,18 @@ bool process_destroy(uint32_t pid)
 
     struct ProcessControlBlock *pcb = &_process_list[index];
 
-    // Free semua page proses
+    if (strcmp(pcb->metadata.process_name, "clock") == 0)
+    {
+        // Jam format "HH:MM:SS" = 8 karakter
+        char blank[9];
+        memset(blank, ' ', 8);
+        blank[8] = '\0';
+
+        // row 24 sesuai program clock-mu
+        // col = 80 - 8
+        framebuffer_puts_at(24, 80 - 8, blank, 0x00);
+    }
+
     for (uint32_t i = 0; i < pcb->memory.page_frame_used_count; i++)
     {
         paging_free_user_page_frame(
@@ -277,7 +289,6 @@ bool process_destroy(uint32_t pid)
     // Free page directory
     paging_free_page_directory(pcb->context.page_directory_virtual_addr);
 
-    // Kosongkan PCB
     memset(pcb, 0, sizeof(struct ProcessControlBlock));
 
     // Update state manager
