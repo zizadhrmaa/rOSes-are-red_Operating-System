@@ -430,6 +430,12 @@ void syscall(struct InterruptFrame frame)
 
             if (find_parent_inode_and_name(path, &parent_inode, name_buf) == 0)
             {
+                if (is_process_running(name_buf))
+                {
+                    *retcode_ptr = -2; // error: duplicate daemon
+                    break;
+                }
+
                 struct EXT2DriverRequest req = {
                     .buf = NULL,
                     .name = name_buf,

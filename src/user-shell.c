@@ -111,6 +111,11 @@ void handle_exec(int argc, char *argv[])
     {
         syscall(SYS_PUTS, (uint32_t)"Proses berhasil dibuat.\n", 0x0A, 0); // Hijau
     }
+    else if (retcode == -2)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Proses sudah berjalan. Duplicate tidak diperbolehkan.\n", 0xC, 0);
+        return;
+    }
     else
     {
         syscall(SYS_PUTS, (uint32_t)"Gagal membuat proses (Error Code: ", 0xC, 0);

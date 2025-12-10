@@ -163,4 +163,6 @@ int32_t get_process_info(ProcessInfo *buffer, uint32_t bufsize);
 
 uint32_t find_pid_by_name(const char *name);
 
+bool is_process_running(const char *name);
+
 #endif
