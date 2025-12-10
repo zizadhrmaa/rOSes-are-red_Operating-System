@@ -14,29 +14,16 @@
  * Should be self explanatory
  *
  */
-struct cmos_reader
+typedef struct __attribute__((packed))
 {
-    uint8_t century;
-    uint8_t second;
-    uint8_t minute;
-    uint8_t hour;
-    uint8_t day;
-    uint8_t month;
-    uint16_t year;
-};
-typedef struct cmos_reader cmos_reader;
-
-/**
- * Set 24 hour flag in CMOS via porting
- *
- */
-void initialize_cmos();
-
-/**
- * Check busy port in CMOS
- *
- */
-bool update_in_progress();
+    uint8_t century; // byte 0
+    uint8_t second;  // byte 1
+    uint8_t minute;  // byte 2
+    uint8_t hour;    // byte 3
+    uint8_t day;     // byte 4
+    uint8_t month;   // byte 5
+    uint16_t year;   // byte 6–7
+} cmos_reader;
 
 /**
  * Get values of CMOS registers

@@ -51,6 +51,9 @@ void framebuffer_set_cursor(uint8_t r, uint8_t c);
  */
 void framebuffer_clear(void);
 
+void framebuffer_write_at(int row, int col, char c, uint8_t color);
+void framebuffer_puts_at(int row, int col, char *str, uint8_t color);
+
 void puts(char *str, uint8_t attribute);
 
 void putc(char c, uint8_t attribute);

@@ -178,9 +178,8 @@ void handle_ps(void)
 
     for (int i = 0; i < process_count; i++)
     {
-        ProcessInfo proc = proc_list[i]; // Copy struct ke stack lokal
+        ProcessInfo proc = proc_list[i];
 
-        // A. Print PID
         uint_to_str(proc.pid, pid_buf);
         syscall(SYS_PUTS, (uint32_t)pid_buf, 0x0F, 0);
 
@@ -189,13 +188,10 @@ void handle_ps(void)
             syscall(SYS_PUTC, (uint32_t)&space, 0x0F, 0);
         syscall(SYS_PUTS, (uint32_t)"| ", 0x08, 0);
 
-        // B. Print State
         const char *state_str = get_process_state_str(proc.state);
         syscall(SYS_PUTS, (uint32_t)state_str, 0x0E, 0);
         syscall(SYS_PUTS, (uint32_t)"  | ", 0x08, 0);
 
-        // C. Print Name (PERUBAHAN DI SINI)
-        // Sekarang proc.name adalah array di User Stack, jadi aman dibaca langsung.
         syscall(SYS_PUTS, (uint32_t)proc.name, 0x0F, 0);
 
         syscall(SYS_PUTC, (uint32_t)&newline, 0x0F, 0);
@@ -212,8 +208,6 @@ void handle_kill(int argc, char *argv[])
 
     uint32_t target_pid = str_to_uint(argv[1]);
 
-    // Safety check: Jangan biarkan user membunuh PID 0 atau PID Shell sendiri secara tidak sengaja
-    // (Opsional, tergantung kebijakan OS)
     if (target_pid == 0)
     {
         syscall(SYS_PUTS, (uint32_t)"Tidak dapat menghentikan PID 0.\n", 0xC, 0);
@@ -221,7 +215,6 @@ void handle_kill(int argc, char *argv[])
     }
 
     int32_t retcode = -1;
-    // Syscall 21: ebx = target_pid
     syscall(SYS_DESTROY, (uint32_t)target_pid, 0, (uint32_t)&retcode);
 
     if (retcode == 0)
@@ -301,6 +294,7 @@ void read_line(char *buffer)
     while (true)
     {
         syscall(SYS_GET_KB, (uint32_t)&c, 0, 0);
+
         if (c == 0)
             continue;
 

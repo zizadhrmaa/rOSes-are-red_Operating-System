@@ -65,15 +65,29 @@ void main_interrupt_handler(struct InterruptFrame frame)
         scheduler_save_context_to_current_running_pcb(ctx);
         scheduler_switch_to_next_process();
         break;
+
     case PIC1_OFFSET + IRQ_KEYBOARD:
         keyboard_isr();
         break;
+
     case 0x30:
         syscall(frame);
         break;
     default:
         break;
     }
+}
+
+void activate_timer_interrupt(void)
+{
+    __asm__ volatile("cli");
+    uint32_t pit_timer_counter_to_fire = PIT_TIMER_COUNTER;
+    out(PIT_COMMAND_REGISTER_PIO, PIT_COMMAND_VALUE);
+    out(PIT_CHANNEL_0_DATA_PIO, (uint8_t)(pit_timer_counter_to_fire & 0xFF));
+    out(PIT_CHANNEL_0_DATA_PIO, (uint8_t)((pit_timer_counter_to_fire >> 8) & 0xFF));
+
+    out(PIC1_DATA, in(PIC1_DATA) & ~(1 << IRQ_TIMER));
+    __asm__ volatile("sti");
 }
 
 void activate_keyboard_interrupt(void)
@@ -395,11 +409,10 @@ void syscall(struct InterruptFrame frame)
         break;
     case 17: // cmos read
         cmos_reader data = get_cmos_data();
-        *((cmos_reader *)frame.cpu.general.ebx) = data;
+        memcpy((void *)frame.cpu.general.ebx, &data, sizeof(cmos_reader));
         break;
     case 18: // create process
     {
-        // ebx berisi path executable
         char *path = (char *)ebx;
         uint32_t inode_num = find_inode_by_path(path);
 
@@ -409,23 +422,20 @@ void syscall(struct InterruptFrame frame)
         }
         else
         {
-            // Ambil ukuran file dari inode
             struct EXT2Inode inode;
             read_inode(inode_num, &inode);
 
-            // Parsing path untuk mendapatkan parent inode dan nama file
-            // Ini diperlukan karena ext2_read/process_create butuh nama & parent
             char name_buf[256];
             uint32_t parent_inode;
 
             if (find_parent_inode_and_name(path, &parent_inode, name_buf) == 0)
             {
                 struct EXT2DriverRequest req = {
-                    .buf = NULL, // Buffer di-handle internal process_create
+                    .buf = NULL,
                     .name = name_buf,
                     .name_len = strlen(name_buf),
                     .parent_inode = parent_inode,
-                    .buffer_size = inode.i_size, // Ukuran executable
+                    .buffer_size = inode.i_size,
                     .is_directory = false};
                 *retcode_ptr = process_create_user_process(req);
             }
@@ -438,40 +448,38 @@ void syscall(struct InterruptFrame frame)
     }
     case 19: // exit process
     {
-        // 1. Ambil process yang sedang berjalan
         struct ProcessControlBlock *current_pcb = process_get_current_running_pcb_pointer();
         if (current_pcb != NULL)
         {
-            // 2. Hancurkan process saat ini
             process_destroy(current_pcb->metadata.process_id);
 
-            // 3. PENTING: Langsung switch ke process lain.
-            // Kita tidak bisa 'return' atau 'break' secara normal karena context process ini sudah dihapus.
             scheduler_switch_to_next_process();
         }
         break;
     }
     case 20: // get info process
     {
-        // ebx = pointer ke buffer ProcessInfo di user space
-        // ecx = ukuran buffer (max element)
         ProcessInfo *user_buffer = (ProcessInfo *)ebx;
         uint32_t bufsize = (uint32_t)ecx;
 
-        // Panggil fungsi helper dari process.c
-        // Fungsi ini akan mengisi user_buffer dengan data proses
         int32_t count = get_process_info(user_buffer, bufsize);
 
-        // Kembalikan jumlah proses yang ditemukan
         *((int32_t *)edx) = count;
         break;
     }
     case 21: // destroy process
     {
-        // ebx berisi PID target yang ingin dihancurkan
         uint32_t target_pid = (uint32_t)ebx;
         bool result = process_destroy(target_pid);
         *retcode_ptr = result ? 0 : -1; // 0 success, -1 fail
+        break;
+    }
+    case 22: // puts_at(row, col, str, color)
+    {
+        uint32_t row = frame.cpu.general.ebx;
+        uint32_t col = frame.cpu.general.ecx;
+        char *str = (char *)frame.cpu.general.edx;
+        framebuffer_puts_at(row, col, str, 0x0E);
         break;
     }
     default:

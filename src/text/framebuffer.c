@@ -119,3 +119,27 @@ void putc(char c, uint8_t attribute)
 
     framebuffer_set_cursor(g_cursor_row, g_cursor_col);
 }
+
+void framebuffer_write_at(int row, int col, char c, uint8_t color)
+{
+    if (row < 0 || row >= 25 || col < 0 || col >= 80)
+        return;
+
+    // Alamat VGA buffer virtual (biasanya di 0xC00B8000 untuk Higher Half Kernel)
+    // Sesuaikan dengan mapping memori OS Anda.
+    // Jika paging mapping 0xB8000 langsung, gunakan 0xB8000 + 0xC0000000
+    volatile uint16_t *buffer = (volatile uint16_t *)FRAMEBUFFER_MEMORY_OFFSET;
+
+    uint16_t entry = (uint16_t)c | ((uint16_t)color << 8);
+    buffer[row * 80 + col] = entry;
+}
+
+void framebuffer_puts_at(int row, int col, char *str, uint8_t color)
+{
+    int i = 0;
+    while (str[i] != '\0')
+    {
+        framebuffer_write_at(row, col + i, str[i], color);
+        i++;
+    }
+}
