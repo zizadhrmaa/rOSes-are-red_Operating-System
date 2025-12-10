@@ -4,6 +4,7 @@
 
 #define FRAMEBUFFER_WIDTH 80
 
+// URUTAN REGISTER PADA SYSCALL WAJIB SEPERTI INI
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
 {
     __asm__ volatile("mov %0, %%ebx" : : "r"(ebx));
