@@ -26,7 +26,13 @@ static int32_t process_list_get_inactive_index(void) {
 }
 
 static uint32_t process_generate_new_pid(void) {
-    return ++process_manager_state.last_pid;
+    // Start from PID 1, skip 0 (reserved)
+    if (process_manager_state.last_pid == 0) {
+        process_manager_state.last_pid = 1;
+    } else {
+        process_manager_state.last_pid++;
+    }
+    return process_manager_state.last_pid;
 }
 
 static uint32_t ceil_div(uint32_t a, uint32_t b) {
