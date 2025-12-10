@@ -115,4 +115,7 @@ char *strtok(char *str, const char *delim);
 
 char *strstr(const char *haystack, const char *needle);
 
+void uint_to_str(uint32_t num, char *str);
+void int_to_str(int32_t num, char *str);
+
 #endif /* _STRING_H */

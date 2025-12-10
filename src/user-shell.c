@@ -21,18 +21,23 @@ static int g_history_count = 0;
 
 enum SYSCALL_NUMBERS
 {
-    SYS_READ = 0,   // read(path, buffer, retcode)
-    SYS_GET_KB = 4, // get_keyboard_buffer(char* buf)
-    SYS_PUTC = 5,   // putc(char, color)
-    SYS_PUTS = 6,   // puts(str, color)
-    SYS_KBACT = 7,  // activate_keyboard()
-    SYS_CLEAR = 10, // framebuffer_clear()
-    SYS_LS = 11,    // ls(path, buffer, retcode)
-    SYS_STAT = 12,  // stat(path, stat_buf, retcode)
-    SYS_MKDIR = 13, // mkdir(path, new_name, retcode)
-    SYS_WRITE = 14, // write(path, buffer, size, retcode)
-    SYS_RM = 15,    // rm(path, retcode)
-    SYS_RENAME = 16 // rename(old_path, new_path, retcode)
+    SYS_READ = 0,    // read(path, buffer, retcode)
+    SYS_GET_KB = 4,  // get_keyboard_buffer(char* buf)
+    SYS_PUTC = 5,    // putc(char, color)
+    SYS_PUTS = 6,    // puts(str, color)
+    SYS_KBACT = 7,   // activate_keyboard()
+    SYS_CLEAR = 10,  // framebuffer_clear()
+    SYS_LS = 11,     // ls(path, buffer, retcode)
+    SYS_STAT = 12,   // stat(path, stat_buf, retcode)
+    SYS_MKDIR = 13,  // mkdir(path, new_name, retcode)
+    SYS_WRITE = 14,  // write(path, buffer, size, retcode)
+    SYS_RM = 15,     // rm(path, retcode)
+    SYS_RENAME = 16, // rename(old_path, new_path, retcode)
+    SYS_CMOS = 17,
+    SYS_EXEC = 18,     // exec(path, 0, retcode)
+    SYS_EXIT = 19,     // exit() - Shell jarang memanggil ini langsung kecuali exit shell
+    SYS_GET_INFO = 20, // get_info(0, 0, retcode_pid)
+    SYS_DESTROY = 21   // destroy(pid, 0, retcode)
 };
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
@@ -53,6 +58,183 @@ char space = ' ';
 
 static int matchstar(int c, const char *regexp, const char *text);
 static int matchhere(const char *regexp, const char *text);
+
+void build_full_path(char *full_path, const char *path)
+{
+    if (path[0] == '/')
+    {
+        strcpy(full_path, path);
+    }
+    else
+    {
+        strcpy(full_path, g_cwd);
+        if (strcmp(g_cwd, "/") != 0)
+        {
+            strcat(full_path, "/");
+        }
+        strcat(full_path, path);
+    }
+}
+
+uint32_t str_to_uint(const char *str)
+{
+    uint32_t result = 0;
+    while (*str >= '0' && *str <= '9')
+    {
+        result = result * 10 + (*str - '0');
+        str++;
+    }
+    return result;
+}
+
+// ==================== 3. COMMAND HANDLERS ====================
+
+void handle_exec(int argc, char *argv[])
+{
+    if (argc != 2)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: exec <path_program>\n", 0xC, 0);
+        return;
+    }
+
+    char full_path[MAX_PATH_LEN];
+    // Menggunakan fungsi build_full_path yang sudah ada di shell.c
+    build_full_path(full_path, argv[1]);
+
+    int32_t retcode = -1;
+    // Syscall 18: ebx = path
+    syscall(SYS_EXEC, (uint32_t)full_path, 0, (uint32_t)&retcode);
+
+    if (retcode == 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Proses berhasil dibuat.\n", 0x0A, 0); // Hijau
+    }
+    else
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal membuat proses (Error Code: ", 0xC, 0);
+
+        char err_buf[16];
+        int_to_str((uint32_t)retcode, err_buf); // Tampilkan kode error (misal 1, 2, 3)
+        syscall(SYS_PUTS, (uint32_t)err_buf, 0xC, 0);
+
+        syscall(SYS_PUTS, (uint32_t)")\n", 0xC, 0);
+    }
+}
+typedef enum PROCESS_STATE
+{
+    PROCESS_STATE_UNUSED,
+    PROCESS_STATE_RUNNING,
+    PROCESS_STATE_READY,
+    PROCESS_STATE_BLOCKED
+} PROCESS_STATE;
+
+// 2. Copy struct ProcessInfo
+// Pastikan urutan dan tipe datanya PERSIS sama dengan di kernel
+typedef struct
+{
+    uint32_t pid;
+    PROCESS_STATE state;
+    char name[32]; // Pointer ke memori kernel
+    uint8_t name_len;
+} ProcessInfo;
+
+// =============================================================
+// HELPER DAN FUNGSI SHELL LAINNYA
+// =============================================================
+
+// Helper untuk mengubah state menjadi string
+const char *get_process_state_str(PROCESS_STATE state)
+{
+    switch (state)
+    {
+    case PROCESS_STATE_RUNNING:
+        return "RUNNING";
+    case PROCESS_STATE_READY:
+        return "READY  ";
+    case PROCESS_STATE_BLOCKED:
+        return "BLOCKED";
+    default:
+        return "UNKNOWN";
+    }
+}
+
+void handle_ps(void)
+{
+    ProcessInfo proc_list[16];
+    int32_t process_count = 0;
+
+    syscall(SYS_GET_INFO, (uint32_t)proc_list, 16, (uint32_t)&process_count);
+
+    if (process_count < 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Error getting process info.\n", 0xC, 0);
+        return;
+    }
+
+    syscall(SYS_PUTS, (uint32_t)"PID  | STATE    | NAME\n", 0x0B, 0);
+    syscall(SYS_PUTS, (uint32_t)"-----+----------+------------------\n", 0x08, 0);
+
+    char pid_buf[16];
+
+    for (int i = 0; i < process_count; i++)
+    {
+        ProcessInfo proc = proc_list[i]; // Copy struct ke stack lokal
+
+        // A. Print PID
+        uint_to_str(proc.pid, pid_buf);
+        syscall(SYS_PUTS, (uint32_t)pid_buf, 0x0F, 0);
+
+        int pid_len = strlen(pid_buf);
+        for (int j = pid_len; j < 5; j++)
+            syscall(SYS_PUTC, (uint32_t)&space, 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)"| ", 0x08, 0);
+
+        // B. Print State
+        const char *state_str = get_process_state_str(proc.state);
+        syscall(SYS_PUTS, (uint32_t)state_str, 0x0E, 0);
+        syscall(SYS_PUTS, (uint32_t)"  | ", 0x08, 0);
+
+        // C. Print Name (PERUBAHAN DI SINI)
+        // Sekarang proc.name adalah array di User Stack, jadi aman dibaca langsung.
+        syscall(SYS_PUTS, (uint32_t)proc.name, 0x0F, 0);
+
+        syscall(SYS_PUTC, (uint32_t)&newline, 0x0F, 0);
+    }
+}
+
+void handle_kill(int argc, char *argv[])
+{
+    if (argc != 2)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: kill <pid>\n", 0xC, 0);
+        return;
+    }
+
+    uint32_t target_pid = str_to_uint(argv[1]);
+
+    // Safety check: Jangan biarkan user membunuh PID 0 atau PID Shell sendiri secara tidak sengaja
+    // (Opsional, tergantung kebijakan OS)
+    if (target_pid == 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Tidak dapat menghentikan PID 0.\n", 0xC, 0);
+        return;
+    }
+
+    int32_t retcode = -1;
+    // Syscall 21: ebx = target_pid
+    syscall(SYS_DESTROY, (uint32_t)target_pid, 0, (uint32_t)&retcode);
+
+    if (retcode == 0)
+    {
+        syscall(SYS_PUTS, (uint32_t)"Proses PID ", 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)argv[1], 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)" berhasil dihentikan.\n", 0x0A, 0);
+    }
+    else
+    {
+        syscall(SYS_PUTS, (uint32_t)"Gagal menghentikan proses (PID tidak ditemukan).\n", 0xC, 0);
+    }
+}
 
 int parse_input(char *input_buffer, char *argv[])
 {
@@ -539,23 +721,6 @@ void handle_cd(int argc, char *argv[])
     }
 }
 
-void build_full_path(char *full_path, const char *path)
-{
-    if (path[0] == '/')
-    {
-        strcpy(full_path, path);
-    }
-    else
-    {
-        strcpy(full_path, g_cwd);
-        if (strcmp(g_cwd, "/") != 0)
-        {
-            strcat(full_path, "/");
-        }
-        strcat(full_path, path);
-    }
-}
-
 void handle_cp(int argc, char *argv[])
 {
     if (argc != 3)
@@ -839,6 +1004,18 @@ int main(void)
                 syscall(SYS_PUTS, (uint32_t)"Penggunaan: find <nama>\n", 0xC, 0);
             }
             find_recursive("/", argv[1]);
+        }
+        else if (strcmp(argv[0], "exec") == 0)
+        {
+            handle_exec(argc, argv);
+        }
+        else if (strcmp(argv[0], "ps") == 0)
+        {
+            handle_ps();
+        }
+        else if (strcmp(argv[0], "kill") == 0)
+        {
+            handle_kill(argc, argv);
         }
         else if (strcmp(argv[0], "clear") == 0)
         {
