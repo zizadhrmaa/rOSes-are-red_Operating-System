@@ -226,6 +226,38 @@ exit_cleanup:
     
 }
 
+bool process_destroy(uint32_t pid) {
+    for (int i = 0; i < PROCESS_COUNT_MAX; i++) {
+        if (_process_list[i].metadata.process_id == pid && 
+            process_manager_state.process_slot_used[i]) {
+            
+            struct ProcessControlBlock *pcb = &_process_list[i];
+            
+            // Free all allocated page frames
+            for (uint32_t j = 0; j < pcb->memory.page_frame_used_count; j++) {
+                paging_free_user_page_frame(
+                    pcb->context.page_directory_virtual_addr,
+                    pcb->memory.virtual_addr_used[j]
+                );
+            }
+            
+            // Free page directory
+            paging_free_page_directory(pcb->context.page_directory_virtual_addr);
+            
+            // Clear PCB
+            memset(pcb, 0, sizeof(struct ProcessControlBlock));
+            pcb->metadata.state = PROCESS_STATE_UNUSED;
+            
+            // Mark slot as free
+            process_manager_state.process_slot_used[i] = false;
+            process_manager_state.active_process_count--;
+            
+            return true;
+        }
+    }
+    return false;
+}
+
 struct ProcessControlBlock* process_get_pcb_by_index(uint32_t index) {
     if (index >= PROCESS_COUNT_MAX) return NULL;
     if (!process_manager_state.process_slot_used[index]) return NULL;
