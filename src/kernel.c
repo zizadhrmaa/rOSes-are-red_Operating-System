@@ -12,6 +12,7 @@
 #include "header/stdlib/string.h"
 #include "header/memory/paging.h"
 #include "header/process/process.h"
+#include "header/process/scheduler.h"
 
 void kernel_setup(void){
     load_gdt(&_gdt_gdtr);
@@ -33,13 +34,20 @@ void kernel_setup(void){
         .name_len              = 5,
     };
 
-    // Set TSS.esp0 for interprivilege interrupt
+    // Set TSS $esp pointer 
     set_tss_kernel_current_stack();
-
-    // Create & execute process 0
+    
+    // Create init process and execute it
     process_create_user_process(request);
-    paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr);
-    kernel_execute_user_program((void*) 0x0);
+    scheduler_init();
+    scheduler_switch_to_next_process();
+
+
+    // // Jump into shell (user mode)
+    // kernel_execute_user_program((uint8_t *)0);
+
+    // while (true)
+    //     ;
 }
 
 // void kernel_setup(void)
