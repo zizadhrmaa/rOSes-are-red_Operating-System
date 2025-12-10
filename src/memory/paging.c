@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "header/memory/paging.h"
+#include "header/stdlib/string.h"
+#include "header/process/process.h"
 
 __attribute__((aligned(0x1000))) struct PageDirectory _paging_kernel_page_directory = {
     .table = {
@@ -113,8 +115,7 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
     return true;
 }
 
-#include "header/stdlib/string.h"
-#include "header/process/process.h"
+
 
 __attribute__((aligned(0x1000))) static struct PageDirectory page_directory_list[PAGING_DIRECTORY_TABLE_MAX_COUNT] = {0};
 
@@ -126,45 +127,22 @@ static struct
 };
 
 struct PageDirectory* paging_create_new_page_directory(void) {
-    // Iterate page_directory_list[] & get unused page directory
     for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++) {
         if (!page_directory_manager.page_directory_used[i]) {
-            // Mark selected page directory as used
             page_directory_manager.page_directory_used[i] = true;
-            
-            // Get pointer to the selected page directory
+
             struct PageDirectory *page_dir = &page_directory_list[i];
-            
-            // Clear all entries first
-            memset(page_dir, 0, sizeof(struct PageDirectory));
-            
-            // Create new page directory entry for kernel higher half
-            struct PageDirectoryEntry kernel_entry = {
-                .flag = {
-                    .present_bit = 1,
-                    .write_bit = 1,
-                    .user_supervisor_bit = 0,
-                    .write_through = 0,
-                    .cache_disable = 0,
-                    .accessed_bit = 0,
-                    .dirty_bit = 0,
-                    .use_pagesize_4_mb = 1
-                },
-                .global_page = 0,
-                .ignored_1 = 0,
-                .page_attribute_table_bit = 0,
-                .reserved_1 = 0,
-                .lower_address = 0
-            };
-            
-            // Set page_directory.table[0x300] with kernel page directory entry
-            page_dir->table[0x300] = kernel_entry;
-            
-            // Return the page directory address
+
+            // Copy entire kernel page directory
+            memcpy(
+                page_dir,
+                &_paging_kernel_page_directory,
+                sizeof(struct PageDirectory)
+            );
+
             return page_dir;
         }
     }
-    
     return NULL;
 }
 
