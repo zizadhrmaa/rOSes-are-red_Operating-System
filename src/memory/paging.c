@@ -115,8 +115,6 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
     return true;
 }
 
-
-
 __attribute__((aligned(0x1000))) static struct PageDirectory page_directory_list[PAGING_DIRECTORY_TABLE_MAX_COUNT] = {0};
 
 static struct
@@ -126,9 +124,12 @@ static struct
     .page_directory_used = {false},
 };
 
-struct PageDirectory* paging_create_new_page_directory(void) {
-    for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++) {
-        if (!page_directory_manager.page_directory_used[i]) {
+struct PageDirectory *paging_create_new_page_directory(void)
+{
+    for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++)
+    {
+        if (!page_directory_manager.page_directory_used[i])
+        {
             page_directory_manager.page_directory_used[i] = true;
 
             struct PageDirectory *page_dir = &page_directory_list[i];
@@ -137,8 +138,7 @@ struct PageDirectory* paging_create_new_page_directory(void) {
             memcpy(
                 page_dir,
                 &_paging_kernel_page_directory,
-                sizeof(struct PageDirectory)
-            );
+                sizeof(struct PageDirectory));
 
             return page_dir;
         }
@@ -146,20 +146,23 @@ struct PageDirectory* paging_create_new_page_directory(void) {
     return NULL;
 }
 
-bool paging_free_page_directory(struct PageDirectory *page_dir) {
+bool paging_free_page_directory(struct PageDirectory *page_dir)
+{
     // Iterate page_directory_list[] & check &page_directory_list[i] == page_dir
-    for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++) {
-        if (&page_directory_list[i] == page_dir) {
+    for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++)
+    {
+        if (&page_directory_list[i] == page_dir)
+        {
             // Mark the page directory as unused
             page_directory_manager.page_directory_used[i] = false;
-            
+
             // Clear all page directory entry
             memset(page_dir, 0, sizeof(struct PageDirectory));
-            
+
             return true;
         }
     }
-    
+
     return false;
 }
 

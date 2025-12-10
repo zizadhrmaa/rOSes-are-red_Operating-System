@@ -262,7 +262,7 @@ const char keyboard_scancode_1_to_ascii_map[256] = {
     0,
 };
 
-static struct KeyboardDriverState keyboard_state = {
+static volatile struct KeyboardDriverState keyboard_state = {
     .read_extended_mode = false,
     .keyboard_input_on = false,
     .keyboard_buffer = 0};
@@ -273,28 +273,23 @@ static struct KeyboardDriverState keyboard_state = {
 void keyboard_state_activate(void)
 {
   keyboard_state.keyboard_input_on = true;
-};
+}
 
 // Deactivate keyboard ISR / stop listening keyboard interrupt
 void keyboard_state_deactivate(void)
 {
   keyboard_state.keyboard_input_on = false;
-};
+}
 
 void get_keyboard_buffer(char *buf)
 {
-  if (buf == NULL)
-    return;
-
-  while (keyboard_state.head == keyboard_state.tail)
+  if (keyboard_state.head == keyboard_state.tail)
   {
-    __asm__ volatile("sti");
-    __asm__ volatile("hlt");
-    __asm__ volatile("cli");
+    *buf = '\0'; // buffer kosong → tidak ada char
+    return;
   }
 
   *buf = keyboard_state.buffer[keyboard_state.head];
-
   keyboard_state.head = (keyboard_state.head + 1) % KEYBOARD_RING_BUFFER_SIZE;
 }
 

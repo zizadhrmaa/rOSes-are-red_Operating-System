@@ -11,23 +11,30 @@ static void scroll_screen(void)
 {
     volatile uint16_t *vga_mem = (volatile uint16_t *)FRAMEBUFFER_MEMORY_OFFSET;
 
-    for (uint8_t r = 1; r < FRAMEBUFFER_HEIGHT; r++)
+    // 1) Geser row 1..23 → row 0..22
+    for (uint8_t r = 1; r < FRAMEBUFFER_HEIGHT - 1; r++)
     {
         for (uint8_t c = 0; c < FRAMEBUFFER_WIDTH; c++)
         {
-            vga_mem[(r - 1) * FRAMEBUFFER_WIDTH + c] = vga_mem[r * FRAMEBUFFER_WIDTH + c];
+            vga_mem[(r - 1) * FRAMEBUFFER_WIDTH + c] =
+                vga_mem[r * FRAMEBUFFER_WIDTH + c];
         }
     }
 
-    uint8_t color_attr = (DEFAULT_BG_COLOR << 4) | DEFAULT_FG_COLOR;
-    uint16_t blank = ' ' | (color_attr << 8);
+    // 2) Bersihkan row 23 (last terminal row)
+    uint16_t blank = (' ' | (((DEFAULT_BG_COLOR << 4) | DEFAULT_FG_COLOR) << 8));
+    uint8_t terminal_last_row = FRAMEBUFFER_HEIGHT - 2;
+
     for (uint8_t c = 0; c < FRAMEBUFFER_WIDTH; c++)
     {
-        vga_mem[(FRAMEBUFFER_HEIGHT - 1) * FRAMEBUFFER_WIDTH + c] = blank;
+        vga_mem[terminal_last_row * FRAMEBUFFER_WIDTH + c] = blank;
     }
 
-    g_cursor_row = FRAMEBUFFER_HEIGHT - 1;
+    // 3) Cursor pindah ke row 23, col 0
+    g_cursor_row = terminal_last_row;
     g_cursor_col = 0;
+
+    // 4) Row 24 (FRAMEBUFFER_HEIGHT - 1) tidak disentuh sama sekali
 }
 
 void framebuffer_set_cursor(uint8_t r, uint8_t c)
@@ -112,10 +119,35 @@ void putc(char c, uint8_t attribute)
         g_cursor_row++;
     }
 
-    if (g_cursor_row >= FRAMEBUFFER_HEIGHT)
+    if (g_cursor_row >= FRAMEBUFFER_HEIGHT - 1)
     {
         scroll_screen();
+        g_cursor_row = FRAMEBUFFER_HEIGHT - 2;
     }
 
     framebuffer_set_cursor(g_cursor_row, g_cursor_col);
+}
+
+void framebuffer_write_at(int row, int col, char c, uint8_t color)
+{
+    if (row < 0 || row >= 25 || col < 0 || col >= 80)
+        return;
+
+    // Alamat VGA buffer virtual (biasanya di 0xC00B8000 untuk Higher Half Kernel)
+    // Sesuaikan dengan mapping memori OS Anda.
+    // Jika paging mapping 0xB8000 langsung, gunakan 0xB8000 + 0xC0000000
+    volatile uint16_t *buffer = (volatile uint16_t *)FRAMEBUFFER_MEMORY_OFFSET;
+
+    uint16_t entry = (uint16_t)c | ((uint16_t)color << 8);
+    buffer[row * 80 + col] = entry;
+}
+
+void framebuffer_puts_at(int row, int col, char *str, uint8_t color)
+{
+    int i = 0;
+    while (str[i] != '\0')
+    {
+        framebuffer_write_at(row, col + i, str[i], color);
+        i++;
+    }
 }

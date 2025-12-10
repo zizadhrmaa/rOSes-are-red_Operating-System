@@ -302,3 +302,69 @@ char *strstr(const char *haystack, const char *needle)
 
     return NULL;
 }
+
+void uint_to_str(uint32_t num, char *str)
+{
+    if (num == 0)
+    {
+        str[0] = '0';
+        str[1] = '\0';
+        return;
+    }
+
+    int i = 0;
+    char temp[16];
+    while (num > 0)
+    {
+        temp[i++] = (num % 10) + '0';
+        num /= 10;
+    }
+
+    int j = 0;
+    while (i > 0)
+    {
+        str[j++] = temp[--i];
+    }
+    str[j] = '\0';
+}
+
+void int_to_str(int32_t num, char *str)
+{
+    int i = 0;
+    int is_negative = 0;
+
+    // Handle 0 secara khusus
+    if (num == 0)
+    {
+        str[0] = '0';
+        str[1] = '\0';
+        return;
+    }
+
+    // Handle kasus angka paling kecil (INT_MIN) secara manual jika perlu,
+    // tapi untuk keperluan ini cukup handle negatif standar.
+    if (num < 0)
+    {
+        is_negative = 1;
+        num = -num;
+    }
+
+    char temp[16];
+    while (num > 0)
+    {
+        temp[i++] = (num % 10) + '0';
+        num /= 10;
+    }
+
+    int j = 0;
+    if (is_negative)
+    {
+        str[j++] = '-';
+    }
+
+    while (i > 0)
+    {
+        str[j++] = temp[--i];
+    }
+    str[j] = '\0';
+}
