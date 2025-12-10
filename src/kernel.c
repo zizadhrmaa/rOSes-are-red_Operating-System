@@ -14,7 +14,8 @@
 #include "header/process/process.h"
 #include "header/process/scheduler.h"
 
-void kernel_setup(void){
+void kernel_setup(void)
+{
     load_gdt(&_gdt_gdtr);
     pic_remap();
     initialize_idt();
@@ -25,29 +26,22 @@ void kernel_setup(void){
     gdt_install_tss();
     set_tss_register();
 
-    // Shell request
+    // Write shell into memory
     struct EXT2DriverRequest request = {
-        .buf                   = (uint8_t*) 0,
-        .name                  = "shell",
-        .parent_inode          = 1,
-        .buffer_size           = 0x100000,
-        .name_len              = 5,
+        .buf = (uint8_t *)0,
+        .name = "shell",
+        .parent_inode = 1,
+        .buffer_size = 0x100000,
+        .name_len = 5,
     };
 
-    // Set TSS $esp pointer 
+    // Set TSS.esp0 for interprivilege interrupt
     set_tss_kernel_current_stack();
-    
+
     // Create init process and execute it
     process_create_user_process(request);
     scheduler_init();
     scheduler_switch_to_next_process();
-
-
-    // // Jump into shell (user mode)
-    // kernel_execute_user_program((uint8_t *)0);
-
-    // while (true)
-    //     ;
 }
 
 // void kernel_setup(void)

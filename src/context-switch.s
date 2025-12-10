@@ -1,43 +1,53 @@
 global process_context_switch
 
+; void process_context_switch(struct ProcessContext ctx);
+; ctx dikirim by value, berada di stack mulai dari [esp+4]
+
 process_context_switch:
-    mov eax, [esp + 4]        ; Ambil alamat ctx, eax = &ctx
+    ; Simpan esp awal sebagai base untuk mengakses ctx
+    mov     ebp, esp              ; ebp = esp_entry
 
-    ; Load SEGMENT register
-    mov bx, [eax + 0x2C]      ; ds
-    mov ds, bx
-    mov bx, [eax + 0x28]      ; es
-    mov es, bx
-    mov bx, [eax + 0x24]      ; fs
-    mov fs, bx
-    mov bx, [eax + 0x20]      ; gs
-    mov gs, bx
+    ; --- Ambil nilai kontrol untuk iret lebih dulu ---
+    ; ctx.cpu.stack.esp (user ESP) di offset 0x0C
+    mov     eax, [ebp + 4 + 0x0C] ; eax = user ESP
 
-    ; Load GENERAL & INDEX register
-    mov edi, [eax + 0x00]
-    mov esi, [eax + 0x04]
-    mov ebp, [eax + 0x08]
+    ; ctx.eip di offset 0x30
+    mov     edx, [ebp + 4 + 0x30] ; edx = EIP
 
-    mov ebx, [eax + 0x10]
-    mov edx, [eax + 0x14]
-    mov ecx, [eax + 0x18]
-    mov eax, [eax + 0x1C]     ; eax terakhir (overwrite aman)
+    ; ctx.eflags di offset 0x34
+    mov     ecx, [ebp + 4 + 0x34] ; ecx = EFLAGS
 
-    ; Setup stack untuk IRET
-    ; push SS
-    push dword (0x20 | 0x3)   ; GDT_USER_DATA_SELECTOR | RPL 3
+    ; --- Susun iret frame: SS, ESP, EFLAGS, CS, EIP ---
+    push    dword (0x20 | 0x3)    ; SS = GDT_USER_DATA | RPL=3
+    push    eax                   ; ESP (user stack)
+    push    ecx                   ; EFLAGS
+    push    dword (0x18 | 0x3)    ; CS = GDT_USER_CODE | RPL=3
+    push    edx                   ; EIP
 
-    ; push ESP
-    mov eax, [esp + 4]        ; reload ctx addr
-    push dword [eax + 0x0C]   ; ctx.cpu.stack.esp
+    ; --- Load segment registers dari ctx ---
+    ; urutan offset sesuai struct kamu:
+    ; gs: 0x20, fs: 0x24, es: 0x28, ds: 0x2C
 
-    ; push EFLAGS
-    push dword [eax + 0x34]
+    mov     bx, [ebp + 4 + 0x2C]  ; ds
+    mov     ds, bx
+    mov     bx, [ebp + 4 + 0x28]  ; es
+    mov     es, bx
+    mov     bx, [ebp + 4 + 0x24]  ; fs
+    mov     fs, bx
+    mov     bx, [ebp + 4 + 0x20]  ; gs
+    mov     gs, bx
 
-    ; push CS
-    push dword (0x18 | 0x3)   ; GDT_USER_CODE_SELECTOR | RPL 3
+    ; --- Load general & index registers ---
+    ; edi:0x00, esi:0x04, ebp:0x08, esp:0x0C (sudah dipakai untuk iret),
+    ; ebx:0x10, edx:0x14, ecx:0x18, eax:0x1C
 
-    ; push EIP
-    push dword [eax + 0x30]
+    mov     edi, [ebp + 4 + 0x00]
+    mov     esi, [ebp + 4 + 0x04]
+    mov     ebp, [ebp + 4 + 0x08] ; ebp user (base gak dipakai lagi s/d iret)
+    mov     ebx, [esp + 4 + 0x10] ; boleh juga pakai [ebp+4+0x10] kalau mau konsisten
+    mov     edx, [esp + 4 + 0x14]
+    mov     ecx, [esp + 4 + 0x18]
+    mov     eax, [esp + 4 + 0x1C]
 
+    ; --- Lompat ke user ---
     iret
