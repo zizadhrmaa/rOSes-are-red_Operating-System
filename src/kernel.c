@@ -11,6 +11,8 @@
 #include "header/filesystem/ext2.h"
 #include "header/stdlib/string.h"
 #include "header/memory/paging.h"
+#include "header/process/process.h"
+#include "header/process/scheduler.h"
 
 void kernel_setup(void)
 {
@@ -48,12 +50,20 @@ void kernel_setup(void)
 
     write(&request_file);
 
-    // Set TSS $esp pointer and jump into shell
+    // Set TSS $esp pointer 
     set_tss_kernel_current_stack();
-    kernel_execute_user_program((uint8_t *)0);
+    
+    // Create init process and execute it
+    process_create_user_process(request);
+    scheduler_init();
+    scheduler_switch_to_next_process();
 
-    while (true)
-        ;
+
+    // // Jump into shell (user mode)
+    // kernel_execute_user_program((uint8_t *)0);
+
+    // while (true)
+    //     ;
 }
 
 // void kernel_setup(void)
