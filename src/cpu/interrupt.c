@@ -482,6 +482,14 @@ void syscall(struct InterruptFrame frame)
         framebuffer_puts_at(row, col, str, 0x0E);
         break;
     }
+    case 23: // get_pid_by_name(name, 0, out_pid)
+    {
+        const char *name = (const char *)frame.cpu.general.ebx;
+        uint32_t *out_pid = (uint32_t *)frame.cpu.general.ecx;
+        uint32_t pid = find_pid_by_name(name);
+        *out_pid = pid;
+        break;
+    }
     default:
         puts("Unknown Syscall\n", 0xC);
     }

@@ -21,23 +21,25 @@ static int g_history_count = 0;
 
 enum SYSCALL_NUMBERS
 {
-    SYS_READ = 0,    // read(path, buffer, retcode)
-    SYS_GET_KB = 4,  // get_keyboard_buffer(char* buf)
-    SYS_PUTC = 5,    // putc(char, color)
-    SYS_PUTS = 6,    // puts(str, color)
-    SYS_KBACT = 7,   // activate_keyboard()
-    SYS_CLEAR = 10,  // framebuffer_clear()
-    SYS_LS = 11,     // ls(path, buffer, retcode)
-    SYS_STAT = 12,   // stat(path, stat_buf, retcode)
-    SYS_MKDIR = 13,  // mkdir(path, new_name, retcode)
-    SYS_WRITE = 14,  // write(path, buffer, size, retcode)
-    SYS_RM = 15,     // rm(path, retcode)
-    SYS_RENAME = 16, // rename(old_path, new_path, retcode)
-    SYS_CMOS = 17,
-    SYS_EXEC = 18,     // exec(path, 0, retcode)
-    SYS_EXIT = 19,     // exit() - Shell jarang memanggil ini langsung kecuali exit shell
-    SYS_GET_INFO = 20, // get_info(0, 0, retcode_pid)
-    SYS_DESTROY = 21   // destroy(pid, 0, retcode)
+    SYS_READ = 0,         // read(path, buffer, retcode)
+    SYS_GET_KB = 4,       // get_keyboard_buffer(char* buf)
+    SYS_PUTC = 5,         // putc(char, color)
+    SYS_PUTS = 6,         // puts(str, color)
+    SYS_KBACT = 7,        // activate_keyboard()
+    SYS_CLEAR = 10,       // framebuffer_clear()
+    SYS_LS = 11,          // ls(path, buffer, retcode)
+    SYS_STAT = 12,        // stat(path, stat_buf, retcode)
+    SYS_MKDIR = 13,       // mkdir(path, new_name, retcode)
+    SYS_WRITE = 14,       // write(path, buffer, size, retcode)
+    SYS_RM = 15,          // rm(path, retcode)
+    SYS_RENAME = 16,      // rename(old_path, new_path, retcode)
+    SYS_CMOS = 17,        // cmos_read(retcode)
+    SYS_EXEC = 18,        // exec(path, 0, retcode)
+    SYS_EXIT = 19,        // exit() - Shell jarang memanggil ini langsung kecuali exit shell
+    SYS_GET_INFO = 20,    // get_info(0, 0, retcode_pid)
+    SYS_DESTROY = 21,     // destroy(pid, 0, retcode)
+    SYS_PUTS_AT = 22,     // puts_at(row, col, str, color)
+    SYS_GETPIDBYNAME = 23 // get_pid_by_name(name, 0, retcode)
 };
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
@@ -224,7 +226,7 @@ void handle_kill(int argc, char *argv[])
     }
     else
     {
-        target_pid = find_pid_by_name(argv[1]); // kamu harus implement
+        syscall(SYS_GETPIDBYNAME, (uint32_t)argv[1], (uint32_t)&target_pid, 0);
     }
 
     if (target_pid == 0)
@@ -238,7 +240,7 @@ void handle_kill(int argc, char *argv[])
 
     if (retcode == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Proses dihentikan.\n", 0xA, 0);
+        syscall(SYS_PUTS, (uint32_t)"Proses dihentikan.\n", 0x0A, 0);
     }
     else
     {
