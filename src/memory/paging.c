@@ -2,6 +2,8 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "header/memory/paging.h"
+#include "header/stdlib/string.h"
+#include "header/process/process.h"
 
 __attribute__((aligned(0x1000))) struct PageDirectory _paging_kernel_page_directory = {
     .table = {
@@ -113,8 +115,7 @@ bool paging_free_user_page_frame(struct PageDirectory *page_dir, void *virtual_a
     return true;
 }
 
-#include "header/stdlib/string.h"
-#include "header/process/process.h"
+
 
 __attribute__((aligned(0x1000))) static struct PageDirectory page_directory_list[PAGING_DIRECTORY_TABLE_MAX_COUNT] = {0};
 
@@ -125,32 +126,40 @@ static struct
     .page_directory_used = {false},
 };
 
-struct PageDirectory *paging_create_new_page_directory(void)
-{
-    
-    /*
-     * TODO: Get & initialize empty page directory from page_directory_list
-     * - Iterate page_directory_list[] & get unused page directory
-     * - Mark selected page directory as used
-     * - Create new page directory entry for kernel higher half with flag:
-     *     > present bit    true
-     *     > write bit      true
-     *     > pagesize 4 mb  true
-     *     > lower address  0
-     * - Set page_directory.table[0x300] with kernel page directory entry
-     * - Return the page directory address
-     */
+struct PageDirectory* paging_create_new_page_directory(void) {
+    for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++) {
+        if (!page_directory_manager.page_directory_used[i]) {
+            page_directory_manager.page_directory_used[i] = true;
+
+            struct PageDirectory *page_dir = &page_directory_list[i];
+
+            // Copy entire kernel page directory
+            memcpy(
+                page_dir,
+                &_paging_kernel_page_directory,
+                sizeof(struct PageDirectory)
+            );
+
+            return page_dir;
+        }
+    }
     return NULL;
 }
 
-bool paging_free_page_directory(struct PageDirectory *page_dir)
-{
-    /**
-     * TODO: Iterate & clear page directory values
-     * - Iterate page_directory_list[] & check &page_directory_list[] == page_dir
-     * - If matches, mark the page directory as unusued and clear all page directory entry
-     * - Return true
-     */
+bool paging_free_page_directory(struct PageDirectory *page_dir) {
+    // Iterate page_directory_list[] & check &page_directory_list[i] == page_dir
+    for (int i = 0; i < PAGING_DIRECTORY_TABLE_MAX_COUNT; i++) {
+        if (&page_directory_list[i] == page_dir) {
+            // Mark the page directory as unused
+            page_directory_manager.page_directory_used[i] = false;
+            
+            // Clear all page directory entry
+            memset(page_dir, 0, sizeof(struct PageDirectory));
+            
+            return true;
+        }
+    }
+    
     return false;
 }
 
