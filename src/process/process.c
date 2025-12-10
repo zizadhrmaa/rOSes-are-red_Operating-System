@@ -6,9 +6,9 @@
 
 // ==================== PROCESS CONTROL BLOCK LIST ====================
 
-static struct ProcessControlBlock _process_list[PROCESS_COUNT_MAX];
+struct ProcessControlBlock _process_list[PROCESS_COUNT_MAX];
 
-static struct ProcessManagerState process_manager_state = {
+struct ProcessManagerState process_manager_state = {
     .process_slot_used = {[0 ... PROCESS_COUNT_MAX - 1] = false},
     .active_process_count = 0,
     .last_pid = 0
