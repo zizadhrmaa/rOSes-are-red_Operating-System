@@ -1070,6 +1070,7 @@ int main(void)
         else if (strcmp(argv[0], "kill") == 0)
         {
             handle_kill(argc, argv);
+            syscall(SYS_PUTS_AT, 24, 44, "                    ");
         }
         else if (strcmp(argv[0], "clear") == 0)
         {
