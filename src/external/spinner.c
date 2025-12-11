@@ -22,13 +22,13 @@ int main()
     while (1)
     {
         char c = states[i % 4];
-        syscall(SYS_PUTC, (uint32_t)&c, 250, 0);
+        syscall(SYS_PUTC, (uint32_t)&c, 241, 0);
 
         for (volatile int d = 0; d < 5000000; d++)
             ;
 
         char bs = '\b';
-        syscall(SYS_PUTC, (uint32_t)&bs, 250, 0);
+        syscall(SYS_PUTC, (uint32_t)&bs, 241, 0);
 
         i++;
     }
