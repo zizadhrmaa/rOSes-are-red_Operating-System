@@ -929,6 +929,26 @@ void handle_ls(void)
     }
 }
 
+void handle_help(void)
+{
+    syscall(SYS_PUTS, (uint32_t)"Daftar Perintah yang Tersedia:\n", COLOR_CYAN_LT, 0);
+    syscall(SYS_PUTS, (uint32_t)"  cd <direktori>      : Ganti direktori saat ini\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  ls                  : Daftar isi direktori saat ini\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  cat <file>          : Tampilkan isi file\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  mkdir <nama_dir>    : Buat direktori baru\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  cp <sumber> <tujuan>: Salin file atau direktori\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  rm <file>           : Hapus file\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  mv <sumber> <tujuan>: Pindah atau ganti nama file/direktori\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  grep <pola> <file>  : Cari pola dalam file\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  find <nama>         : Cari file atau direktori secara rekursif\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  exec <path_program> : Jalankan program baru\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  ps                  : Tampilkan daftar proses berjalan\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  kill <pid|nama>     : Hentikan proses berdasarkan PID atau nama\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  clear               : Bersihkan layar terminal\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  help                : Tampilkan menu bantuan\n", COLOR_WHITE, 0);
+
+}
+
 int main(void)
 {
     char line_buffer[MAX_CMD_LEN];
@@ -1055,12 +1075,16 @@ int main(void)
         {
             syscall(SYS_CLEAR, 0, 0, 0);
         }
+        else if (strcmp(argv[0], "help") == 0)
+        {
+            handle_help();
+        }
         else if (strcmp(argv[0], "badapple") == 0)
         {
-#define SIZE 1261824
-#define FRAME_WIDTH 64
-#define FRAME_HEIGHT 24
-#define BYTES_PER_FRAME (FRAME_WIDTH * FRAME_HEIGHT / 8)
+            #define SIZE 1261824
+            #define FRAME_WIDTH 64
+            #define FRAME_HEIGHT 24
+            #define BYTES_PER_FRAME (FRAME_WIDTH * FRAME_HEIGHT / 8)
 
             char buffer[SIZE] = {0};
             int32_t ret = -1;
