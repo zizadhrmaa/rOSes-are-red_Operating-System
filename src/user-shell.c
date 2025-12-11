@@ -929,6 +929,26 @@ void handle_ls(void)
     }
 }
 
+void handle_help(void)
+{
+    syscall(SYS_PUTS, (uint32_t)"Daftar Perintah yang Tersedia:\n", COLOR_CYAN_LT, 0);
+    syscall(SYS_PUTS, (uint32_t)"  cd <direktori>      : Ganti direktori saat ini\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  ls                  : Daftar isi direktori saat ini\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  cat <file>          : Tampilkan isi file\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  mkdir <nama_dir>    : Buat direktori baru\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  cp <sumber> <tujuan>: Salin file atau direktori\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  rm <file>           : Hapus file\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  mv <sumber> <tujuan>: Pindah atau ganti nama file/direktori\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  grep <pola> <file>  : Cari pola dalam file\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  find <nama>         : Cari file atau direktori secara rekursif\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  exec <path_program> : Jalankan program baru\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  ps                  : Tampilkan daftar proses berjalan\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  kill <pid|nama>     : Hentikan proses berdasarkan PID atau nama\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  clear               : Bersihkan layar terminal\n", COLOR_WHITE, 0);
+    syscall(SYS_PUTS, (uint32_t)"  help                : Tampilkan menu bantuan\n", COLOR_WHITE, 0);
+
+}
+
 int main(void)
 {
     char line_buffer[MAX_CMD_LEN];
@@ -1050,10 +1070,15 @@ int main(void)
         else if (strcmp(argv[0], "kill") == 0)
         {
             handle_kill(argc, argv);
+            syscall(SYS_PUTS_AT, 24, 44, (uint32_t)"                    ");
         }
         else if (strcmp(argv[0], "clear") == 0)
         {
             syscall(SYS_CLEAR, 0, 0, 0);
+        }
+        else if (strcmp(argv[0], "help") == 0)
+        {
+            handle_help();
         }
         else if (strcmp(argv[0], "badapple") == 0)
         {
