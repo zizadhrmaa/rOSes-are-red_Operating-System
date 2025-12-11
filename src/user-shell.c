@@ -35,27 +35,29 @@ static int g_history_count = 0;
 
 enum SYSCALL_NUMBERS
 {
-    SYS_READ = 0,          // read(path, buffer, retcode)
-    SYS_GET_KB = 4,        // get_keyboard_buffer(char* buf)
-    SYS_PUTC = 5,          // putc(char, color)
-    SYS_PUTS = 6,          // puts(str, color)
-    SYS_KBACT = 7,         // activate_keyboard()
-    SYS_CLEAR = 10,        // framebuffer_clear()
-    SYS_LS = 11,           // ls(path, buffer, retcode)
-    SYS_STAT = 12,         // stat(path, stat_buf, retcode)
-    SYS_MKDIR = 13,        // mkdir(path, new_name, retcode)
-    SYS_WRITE = 14,        // write(path, buffer, size, retcode)
-    SYS_RM = 15,           // rm(path, retcode)
-    SYS_RENAME = 16,       // rename(old_path, new_path, retcode)
-    SYS_CMOS = 17,         // cmos_read(retcode)
-    SYS_EXEC = 18,         // exec(path, 0, retcode)
-    SYS_EXIT = 19,         // exit() - Shell jarang memanggil ini langsung kecuali exit shell
-    SYS_GET_INFO = 20,     // get_info(0, 0, retcode_pid)
-    SYS_DESTROY = 21,      // destroy(pid, 0, retcode)
-    SYS_PUTS_AT = 22,      // puts_at(row, col, str, color)
-    SYS_GETPIDBYNAME = 23, // get_pid_by_name(name, 0, retcode)
-    SYS_BADAPPLE = 24,     // bad_apple(frame_buffer, width, height)
-    SYS_SLEEP = 25         // sleep(milliseconds)
+    SYS_READ = 0,             // read(path, buffer, retcode)
+    SYS_GET_KB = 4,           // get_keyboard_buffer(char* buf)
+    SYS_PUTC = 5,             // putc(char, color)
+    SYS_PUTS = 6,             // puts(str, color)
+    SYS_KBACT = 7,            // activate_keyboard()
+    SYS_CLEAR = 10,           // framebuffer_clear()
+    SYS_LS = 11,              // ls(path, buffer, retcode)
+    SYS_STAT = 12,            // stat(path, stat_buf, retcode)
+    SYS_MKDIR = 13,           // mkdir(path, new_name, retcode)
+    SYS_WRITE = 14,           // write(path, buffer, size, retcode)
+    SYS_RM = 15,              // rm(path, retcode)
+    SYS_RENAME = 16,          // rename(old_path, new_path, retcode)
+    SYS_CMOS = 17,            // cmos_read(retcode)
+    SYS_EXEC = 18,            // exec(path, 0, retcode)
+    SYS_EXIT = 19,            // exit() - Shell jarang memanggil ini langsung kecuali exit shell
+    SYS_GET_INFO = 20,        // get_info(0, 0, retcode_pid)
+    SYS_DESTROY = 21,         // destroy(pid, 0, retcode)
+    SYS_PUTS_AT = 22,         // puts_at(row, col, str, color)
+    SYS_GETPIDBYNAME = 23,    // get_pid_by_name(name, 0, retcode)
+    SYS_BADAPPLE = 24,        // bad_apple(frame_buffer, width, height)
+    SYS_SLEEP = 25,           // sleep(milliseconds)
+    SYS_CHECK_TERMINATE = 26, // check_terminate_badapple(retcode)
+    SYS_RESET_TERMINAL = 27   // reset_terminal()
 };
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
@@ -946,7 +948,6 @@ void handle_help(void)
     syscall(SYS_PUTS, (uint32_t)"  kill <pid|nama>     : Hentikan proses berdasarkan PID atau nama\n", COLOR_WHITE, 0);
     syscall(SYS_PUTS, (uint32_t)"  clear               : Bersihkan layar terminal\n", COLOR_WHITE, 0);
     syscall(SYS_PUTS, (uint32_t)"  help                : Tampilkan menu bantuan\n", COLOR_WHITE, 0);
-
 }
 
 int main(void)
@@ -1097,11 +1098,19 @@ int main(void)
                 continue;
             }
 
+            syscall(SYS_RESET_TERMINAL, 0, 0, 0); // SYS_CLEAR_TERMINATE
+            syscall(SYS_FLUSH_KBD, 0, 0, 0);      // SYS_SET_TERMINATE
+
             char frame[FRAME_HEIGHT * FRAME_WIDTH] = {0};
             uint32_t num_frames_in_buffer = SIZE / BYTES_PER_FRAME;
 
             for (uint32_t frame_idx = 0; frame_idx < num_frames_in_buffer; frame_idx++)
             {
+                int32_t terminate_ret = 0;
+                syscall(SYS_CHECK_TERMINATE, 0, 0, (uint32_t)&terminate_ret);
+                if (terminate_ret)
+                    break;
+
                 uint32_t current_frame_data_offset = frame_idx * BYTES_PER_FRAME;
 
                 // Convert packed binary to frame of chars
@@ -1124,7 +1133,8 @@ int main(void)
                 // Sleep between frames
                 syscall(SYS_SLEEP, 100, 0, 0);
             }
-            syscall(SYS_CLEAR, 0, 0, 0); // Clear screen after playing
+            syscall(SYS_CLEAR, 0, 0, 0);          // Clear screen after playing
+            syscall(SYS_RESET_TERMINAL, 0, 0, 0); // Reset terminal
         }
         else
         {

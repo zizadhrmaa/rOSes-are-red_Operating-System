@@ -364,6 +364,9 @@ void sleep(uint32_t ticks)
     }
 }
 
+extern bool terminate_badapple;
+extern bool ctrl_down;
+
 void syscall(struct InterruptFrame frame)
 {
     uint32_t ebx = frame.cpu.general.ebx;
@@ -545,6 +548,16 @@ void syscall(struct InterruptFrame frame)
     case 25:
         sleep(frame.cpu.general.ebx);
         break;
+    case 26:
+        *retcode_ptr = terminate_badapple;
+        break;
+    case 27: // CLEAR_TERMINATE
+    {
+        terminate_badapple = false;
+        ctrl_down = false;
+        frame.cpu.general.eax = 0;
+        break;
+    }
     default:
         graphics_puts("Unknown Syscall\n", COLOR_RED);
     }

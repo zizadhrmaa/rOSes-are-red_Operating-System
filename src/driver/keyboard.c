@@ -262,6 +262,9 @@ const char keyboard_scancode_1_to_ascii_map[256] = {
     0,
 };
 
+volatile bool terminate_badapple = false;
+volatile bool ctrl_down = false;
+
 static volatile struct KeyboardDriverState keyboard_state = {
     .read_extended_mode = false,
     .keyboard_input_on = false,
@@ -356,8 +359,23 @@ void keyboard_isr(void)
   }
   else
   {
-    if (scancode < 0x80)
+    if (scancode == 0x1D)
+    { // Ctrl make
+      ctrl_down = true;
+    }
+    else if (scancode == 0x9D)
+    { // Ctrl break
+      ctrl_down = false;
+    }
+    else if (scancode < 0x80)
     {
+      char ascii_char = keyboard_scancode_1_to_ascii_map[scancode];
+      if (ctrl_down && ascii_char == 'c')
+      {
+        terminate_badapple = true;
+        pic_ack(IRQ_KEYBOARD);
+        return;
+      }
       if (scancode == 0x01)
       {
         keyboard_buffer_push('\033');
