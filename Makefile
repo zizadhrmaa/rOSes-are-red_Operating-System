@@ -142,7 +142,7 @@ insert-spinner: inserter spinner
 
 insert-badapple: inserter
 	@echo Inserting badapplebit into root directory...
-	@cd $(OUTPUT_FOLDER); ./inserter badapplebit 1 $(DISK_NAME).bin
+	@cd $(OUTPUT_FOLDER); ./inserter badapplebit.bin 1 $(DISK_NAME).bin
 
 insert: insert-shell insert-clock insert-spinner insert-badapple
 

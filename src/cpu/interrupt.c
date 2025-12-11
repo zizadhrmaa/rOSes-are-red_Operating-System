@@ -187,7 +187,7 @@ int32_t ext2_read(const char *path, char *buffer)
     req.name = name_buf;
     req.name_len = strlen(name_buf);
     req.parent_inode = parent_ino;
-    req.buffer_size = 4096;
+    req.buffer_size = 0x200000; // 2MB buffer size to accommodate large files like badapple
     req.is_directory = false;
 
     return (int32_t)read(req);
