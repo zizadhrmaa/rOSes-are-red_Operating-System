@@ -145,7 +145,6 @@ struct PageDirectory *paging_create_new_page_directory(void)
     }
     return NULL;
 }
-
 bool paging_free_page_directory(struct PageDirectory *page_dir)
 {
     // Iterate page_directory_list[] & check &page_directory_list[i] == page_dir

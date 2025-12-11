@@ -13,8 +13,7 @@
 #include "header/memory/paging.h"
 #include "header/process/process.h"
 #include "header/process/scheduler.h"
-
-extern struct ProcessControlBlock _process_list[PROCESS_COUNT_MAX];
+#include "header/graphics/graphics.h"
 
 void kernel_setup(void)
 {
@@ -22,22 +21,24 @@ void kernel_setup(void)
     pic_remap();
     initialize_idt();
     activate_keyboard_interrupt();
-    framebuffer_clear();
-    framebuffer_set_cursor(0, 0);
+
+    initialize_vga();
+    clear_screen();
+    draw_cursor();
+
     initialize_filesystem_ext2();
     gdt_install_tss();
     set_tss_register();
 
     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t *)0);
 
-    // Write shell into memory
     struct EXT2DriverRequest request = {
         .buf = (uint8_t *)0,
         .name = "shell",
         .parent_inode = 1,
-        .buffer_size = 0x100000,
+        .buffer_size = 0x10000,
         .name_len = 5,
-    };
+        .is_directory = false};
 
     struct EXT2DriverRequest request2 = {
         .buf = (uint8_t *)0,
@@ -57,6 +58,48 @@ void kernel_setup(void)
     activate_timer_interrupt();
     scheduler_switch_to_next_process();
 }
+
+// void kernel_setup(void)
+// {
+//     load_gdt(&_gdt_gdtr);
+//     pic_remap();
+//     initialize_idt();
+//     activate_keyboard_interrupt();
+//     framebuffer_clear();
+//     framebuffer_set_cursor(0, 0);
+//     initialize_filesystem_ext2();
+//     gdt_install_tss();
+//     set_tss_register();
+
+//     paging_allocate_user_page_frame(&_paging_kernel_page_directory, (uint8_t *)0);
+
+//     // Write shell into memory
+//     struct EXT2DriverRequest request = {
+//         .buf = (uint8_t *)0,
+//         .name = "shell",
+//         .parent_inode = 1,
+//         .buffer_size = 0x100000,
+//         .name_len = 5,
+//     };
+
+//     struct EXT2DriverRequest request2 = {
+//         .buf = (uint8_t *)0,
+//         .name = "clock",
+//         .parent_inode = 1,
+//         .buffer_size = 0x10000,
+//         .name_len = 5,
+//         .is_directory = false};
+
+//     read(request);
+
+// set_tss_kernel_current_stack();
+// process_create_user_process(request);
+// process_create_user_process(request2);
+// paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr);
+// scheduler_init();
+// activate_timer_interrupt();
+// scheduler_switch_to_next_process();
+// }
 
 // void kernel_setup(void)
 // {

@@ -4,6 +4,7 @@
 #include "header/cpu/gdt.h"
 #include "header/filesystem/ext2.h"
 #include "header/text/framebuffer.h"
+#include "header/graphics/graphics.h"
 
 // ==================== PROCESS CONTROL BLOCK LIST ====================
 
@@ -276,7 +277,7 @@ bool process_destroy(uint32_t pid)
 
         // row 24 sesuai program clock-mu
         // col = 80 - 8
-        framebuffer_puts_at(24, 80 - 8, blank, 0x00);
+        graphics_write_string(24, 80 - 8, blank, COLOR_WHITE);
     }
 
     for (uint32_t i = 0; i < pcb->memory.page_frame_used_count; i++)

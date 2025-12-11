@@ -10,6 +10,7 @@
 #include "header/memory/paging.h"
 #include "header/cmos/cmos.h"
 #include "header/stdlib/string.h"
+#include "header/graphics/graphics.h"
 
 static uint8_t g_adapter_buffer[BLOCK_SIZE];
 
@@ -374,18 +375,24 @@ void syscall(struct InterruptFrame frame)
     {
         char *buf_ptr = (char *)ebx;
         uint8_t color = (uint8_t)ecx;
-        putc(*buf_ptr, color);
+        // putc(*buf_ptr, color);
+        graphics_putchar(*buf_ptr, color);
         break;
     }
     case 6: // show string
-        puts((char *)ebx, (uint8_t)ecx);
+        // puts((char *)ebx, (uint8_t)ecx);
+        char *str = (char *)ebx;
+        uint8_t color = (uint8_t)ecx;
+        // puts(str, color);
+        graphics_puts(str, color);
         break;
     case 7: // activate keyboard
         keyboard_state_activate();
         activate_keyboard_interrupt();
         break;
     case 10: // clear screen
-        framebuffer_clear();
+        // framebuffer_clear();
+        clear_screen();
         break;
     case 11: // ls
         *retcode_ptr = ext2_ls((const char *)ebx, (char *)ecx);
@@ -485,7 +492,8 @@ void syscall(struct InterruptFrame frame)
         uint32_t row = frame.cpu.general.ebx;
         uint32_t col = frame.cpu.general.ecx;
         char *str = (char *)frame.cpu.general.edx;
-        framebuffer_puts_at(row, col, str, 0x0E);
+        // framebuffer_puts_at(row, col, str, 0xC);
+        graphics_write_string(col, row, str, COLOR_WHITE);
         break;
     }
     case 23: // get_pid_by_name(name, 0, out_pid)
@@ -497,6 +505,6 @@ void syscall(struct InterruptFrame frame)
         break;
     }
     default:
-        puts("Unknown Syscall\n", 0xC);
+        graphics_puts("Unknown Syscall\n", COLOR_RED);
     }
 }

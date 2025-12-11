@@ -2,7 +2,7 @@
 #include "header/stdlib/string.h"
 #include "header/cmos/cmos.h"
 
-#define FRAMEBUFFER_WIDTH 80
+#define FRAMEBUFFER_WIDTH 64
 
 // URUTAN REGISTER PADA SYSCALL WAJIB SEPERTI INI
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
@@ -64,10 +64,10 @@ int main(void)
         time_str[5] = ':';
         int_to_str_zero_pad(sec, time_str + 6);
 
-        len = 8;
+        len = strlen(time_str);
         col = FRAMEBUFFER_WIDTH - len;
 
-        syscall(22, 24, col, (uint32_t)time_str);
+        syscall(SYS_PUTS_AT, 24, col, (uint32_t)time_str);
 
         for (volatile int i = 0; i < 2000000; i++)
             __asm__ volatile("pause");

@@ -47,6 +47,8 @@
 
 // ==================== TAMBAHAN UNTUK PCB ====================
 
+void paging_map_higher_half_to_phys(uint32_t kernel_phys_base);
+
 /**
  * PROCESS_STATE - enum untuk status process
  */

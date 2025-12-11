@@ -15,7 +15,7 @@
 #define PAGE_FRAME_MAX_COUNT ((SYSTEM_MEMORY_MB << 20) / PAGE_FRAME_SIZE)
 
 // Operating system page directory, using page size PAGE_FRAME_SIZE (4 MiB)
-extern struct PageDirectory _paging_kernel_page_directory;
+extern __attribute__((aligned(0x1000))) struct PageDirectory _paging_kernel_page_directory;
 
 /**
  * Page Directory Entry Flag, only first 8 bit

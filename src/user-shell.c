@@ -8,16 +8,30 @@
 #define MAX_ARGS 16
 #define FILE_BUFFER_SIZE 4096
 
-#define COLOR_FILE 0x0F   // Putih
-#define COLOR_FOLDER 0x0B // Biru Muda (Light Cyan)
-
 #define MAX_HISTORY 16
-#define COLOR_PROMPT 0x0B
-#define COLOR_TEXT 0x0F
 
 // Variabel Global untuk Command History
 static char g_history[MAX_HISTORY][MAX_CMD_LEN];
 static int g_history_count = 0;
+
+// 240–255 dipakai untuk warna teks (diset di Python)
+#define COLOR_WHITE 240   // 0x0F
+#define COLOR_BLUE_LT 241 // 0x0B
+#define COLOR_GREEN 242   // 0x0A
+#define COLOR_RED 243     // 0x0C
+#define COLOR_CYAN_LT 244 // 0x03
+#define COLOR_GRAY_DK 245 // 0x08
+#define COLOR_YELLOW 246  // 0x0E
+#define COLOR_BLACK 247   // 0x00
+
+// Remap warna LAMA ke palette BARU
+#define COLOR_FILE COLOR_WHITE
+#define COLOR_FOLDER COLOR_BLUE_LT
+#define COLOR_PROMPT COLOR_BLUE_LT
+#define COLOR_TEXT COLOR_WHITE
+
+#define DEFAULT_COLOR_FG COLOR_WHITE
+#define DEFAULT_COLOR_BG COLOR_BLACK
 
 enum SYSCALL_NUMBERS
 {
@@ -95,7 +109,7 @@ void handle_exec(int argc, char *argv[])
 {
     if (argc != 2)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: exec <path_program>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: exec <path_program>\n", COLOR_RED, 0);
         return;
     }
 
@@ -109,22 +123,22 @@ void handle_exec(int argc, char *argv[])
 
     if (retcode == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Proses berhasil dibuat.\n", 0x0A, 0); // Hijau
+        syscall(SYS_PUTS, (uint32_t)"Proses berhasil dibuat.\n", COLOR_GREEN, 0); // Hijau
     }
     else if (retcode == -2)
     {
-        syscall(SYS_PUTS, (uint32_t)"Proses sudah berjalan. Duplicate tidak diperbolehkan.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Proses sudah berjalan. Duplicate tidak diperbolehkan.\n", COLOR_RED, 0);
         return;
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal membuat proses (Error Code: ", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal membuat proses (Error Code: ", COLOR_RED, 0);
 
         char err_buf[16];
         int_to_str((uint32_t)retcode, err_buf); // Tampilkan kode error (misal 1, 2, 3)
-        syscall(SYS_PUTS, (uint32_t)err_buf, 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)err_buf, COLOR_RED, 0);
 
-        syscall(SYS_PUTS, (uint32_t)")\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)")\n", COLOR_RED, 0);
     }
 }
 typedef enum PROCESS_STATE
@@ -174,12 +188,12 @@ void handle_ps(void)
 
     if (process_count < 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Error getting process info.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Error getting process info.\n", COLOR_RED, 0);
         return;
     }
 
-    syscall(SYS_PUTS, (uint32_t)"PID  | STATE    | NAME\n", 0x0B, 0);
-    syscall(SYS_PUTS, (uint32_t)"-----+----------+------------------\n", 0x08, 0);
+    syscall(SYS_PUTS, (uint32_t)"PID  | STATE    | NAME\n", COLOR_BLUE_LT, 0);
+    syscall(SYS_PUTS, (uint32_t)"-----+----------+------------------\n", COLOR_GRAY_DK, 0);
 
     char pid_buf[16];
 
@@ -188,20 +202,20 @@ void handle_ps(void)
         ProcessInfo proc = proc_list[i];
 
         uint_to_str(proc.pid, pid_buf);
-        syscall(SYS_PUTS, (uint32_t)pid_buf, 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)pid_buf, COLOR_WHITE, 0);
 
         int pid_len = strlen(pid_buf);
         for (int j = pid_len; j < 5; j++)
-            syscall(SYS_PUTC, (uint32_t)&space, 0x0F, 0);
-        syscall(SYS_PUTS, (uint32_t)"| ", 0x08, 0);
+            syscall(SYS_PUTC, (uint32_t)&space, COLOR_WHITE, 0);
+        syscall(SYS_PUTS, (uint32_t)"| ", COLOR_GRAY_DK, 0);
 
         const char *state_str = get_process_state_str(proc.state);
-        syscall(SYS_PUTS, (uint32_t)state_str, 0x0E, 0);
-        syscall(SYS_PUTS, (uint32_t)"  | ", 0x08, 0);
+        syscall(SYS_PUTS, (uint32_t)state_str, COLOR_YELLOW, 0);
+        syscall(SYS_PUTS, (uint32_t)"  | ", COLOR_GRAY_DK, 0);
 
-        syscall(SYS_PUTS, (uint32_t)proc.name, 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)proc.name, COLOR_WHITE, 0);
 
-        syscall(SYS_PUTC, (uint32_t)&newline, 0x0F, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, COLOR_WHITE, 0);
     }
 }
 
@@ -219,7 +233,7 @@ void handle_kill(int argc, char *argv[])
 {
     if (argc != 2)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: kill <pid | nama>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: kill <pid | nama>\n", COLOR_RED, 0);
         return;
     }
 
@@ -236,7 +250,7 @@ void handle_kill(int argc, char *argv[])
 
     if (target_pid == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"PID tidak valid atau proses tidak ditemukan.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"PID tidak valid atau proses tidak ditemukan.\n", COLOR_RED, 0);
         return;
     }
 
@@ -245,11 +259,11 @@ void handle_kill(int argc, char *argv[])
 
     if (retcode == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Proses dihentikan.\n", 0x0A, 0);
+        syscall(SYS_PUTS, (uint32_t)"Proses dihentikan.\n", COLOR_GREEN, 0);
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal menghentikan proses.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal menghentikan proses.\n", COLOR_RED, 0);
     }
 }
 
@@ -474,9 +488,9 @@ void find_recursive(const char *current_path, const char *target_name)
             }
             strcat(full_path, entry_name);
 
-            syscall(SYS_PUTS, (uint32_t)full_path, 0xF, 0);
+            syscall(SYS_PUTS, (uint32_t)full_path, COLOR_WHITE, 0);
             char newline = '\n';
-            syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, COLOR_WHITE, 0);
         }
 
         if (strcmp(entry_name, ".") != 0 && strcmp(entry_name, "..") != 0)
@@ -509,9 +523,9 @@ int32_t copy_file(const char *source_path, const char *dest_path)
     syscall(SYS_READ, (uint32_t)source_path, (uint32_t)read_buf, (uint32_t)&ret_read);
     if (ret_read != 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber: ", 0xC, 0);
-        syscall(SYS_PUTS, (uint32_t)source_path, 0xC, 0);
-        syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal membaca file sumber: ", COLOR_RED, 0);
+        syscall(SYS_PUTS, (uint32_t)source_path, COLOR_RED, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, COLOR_RED, 0);
         return -1;
     }
 
@@ -519,9 +533,9 @@ int32_t copy_file(const char *source_path, const char *dest_path)
     syscall(SYS_WRITE, (uint32_t)dest_path, (uint32_t)read_buf, (uint32_t)&ret_write);
     if (ret_write != 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan: ", 0xC, 0);
-        syscall(SYS_PUTS, (uint32_t)dest_path, 0xC, 0);
-        syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal menulis file tujuan: ", COLOR_RED, 0);
+        syscall(SYS_PUTS, (uint32_t)dest_path, COLOR_RED, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, COLOR_RED, 0);
         return -1;
     }
 
@@ -566,7 +580,7 @@ int32_t copy_recursive(const char *source_path, const char *dest_path)
         char name[MAX_PATH_LEN];
         if (parse_path_for_parent(dest_path, parent_path, name) != 0)
         {
-            syscall(SYS_PUTS, (uint32_t)"Gagal parse path mkdir.\n", 0xC, 0);
+            syscall(SYS_PUTS, (uint32_t)"Gagal parse path mkdir.\n", COLOR_RED, 0);
             return -1;
         }
 
@@ -574,9 +588,9 @@ int32_t copy_recursive(const char *source_path, const char *dest_path)
         syscall(SYS_MKDIR, (uint32_t)parent_path, (uint32_t)name, (uint32_t)&ret_mkdir);
         if (ret_mkdir != 0)
         {
-            syscall(SYS_PUTS, (uint32_t)"Gagal membuat direktori: ", 0xC, 0);
-            syscall(SYS_PUTS, (uint32_t)dest_path, 0xC, 0);
-            syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
+            syscall(SYS_PUTS, (uint32_t)"Gagal membuat direktori: ", COLOR_RED, 0);
+            syscall(SYS_PUTS, (uint32_t)dest_path, COLOR_RED, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, COLOR_RED, 0);
             return -1;
         }
 
@@ -585,9 +599,9 @@ int32_t copy_recursive(const char *source_path, const char *dest_path)
         syscall(SYS_LS, (uint32_t)source_path, (uint32_t)ls_buffer, (uint32_t)&ret_ls);
         if (ret_ls != 0)
         {
-            syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori: ", 0xC, 0);
-            syscall(SYS_PUTS, (uint32_t)source_path, 0xC, 0);
-            syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
+            syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori: ", COLOR_RED, 0);
+            syscall(SYS_PUTS, (uint32_t)source_path, COLOR_RED, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, COLOR_RED, 0);
             return -1;
         }
 
@@ -680,7 +694,7 @@ void handle_cd(int argc, char *argv[])
 {
     if (argc != 2)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cd <direktori>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cd <direktori>\n", COLOR_RED, 0);
         return;
     }
 
@@ -735,7 +749,7 @@ void handle_cd(int argc, char *argv[])
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"Direktori tidak ditemukan.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Direktori tidak ditemukan.\n", COLOR_RED, 0);
     }
 }
 
@@ -743,7 +757,7 @@ void handle_cp(int argc, char *argv[])
 {
     if (argc != 3)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cp <sumber> <tujuan>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cp <sumber> <tujuan>\n", COLOR_RED, 0);
         return;
     }
 
@@ -765,14 +779,14 @@ void handle_cp(int argc, char *argv[])
         strcat(dest_full_path, source_basename); // Tambah nama file
     }
 
-    syscall(SYS_PUTS, (uint32_t)"Menyalin...\n", 0x0F, 0);
+    syscall(SYS_PUTS, (uint32_t)"Menyalin...\n", COLOR_WHITE, 0);
     if (copy_recursive(source_full_path, dest_full_path) == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Selesai.\n", 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)"Selesai.\n", COLOR_WHITE, 0);
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"Penyalinan gagal.\n", 0x0C, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penyalinan gagal.\n", COLOR_RED, 0);
     }
 }
 
@@ -780,7 +794,7 @@ void handle_cat(int argc, char *argv[])
 {
     if (argc != 2)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cat <file>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: cat <file>\n", COLOR_RED, 0);
         return;
     }
 
@@ -797,12 +811,12 @@ void handle_cat(int argc, char *argv[])
 
     if (retcode == 0)
     {
-        syscall(SYS_PUTS, (uint32_t)file_buffer, 0xF, 0);
-        syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
+        syscall(SYS_PUTS, (uint32_t)file_buffer, COLOR_WHITE, 0);
+        syscall(SYS_PUTC, (uint32_t)&newline, COLOR_WHITE, 0);
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"File tidak ditemukan.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"File tidak ditemukan.\n", COLOR_RED, 0);
     }
 }
 
@@ -810,7 +824,7 @@ void handle_grep(int argc, char *argv[])
 {
     if (argc != 3)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: grep <pattern> <file>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: grep <pattern> <file>\n", COLOR_RED, 0);
         return;
     }
 
@@ -828,7 +842,7 @@ void handle_grep(int argc, char *argv[])
 
     if (retcode != 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"File tidak ditemukan.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"File tidak ditemukan.\n", COLOR_RED, 0);
         return;
     }
 
@@ -838,8 +852,8 @@ void handle_grep(int argc, char *argv[])
     {
         if (regex_match(pattern, line) == 1)
         {
-            syscall(SYS_PUTS, (uint32_t)line, 0xF, 0);
-            syscall(SYS_PUTC, (uint32_t)&newline, 0xF, 0);
+            syscall(SYS_PUTS, (uint32_t)line, COLOR_WHITE, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, COLOR_WHITE, 0);
         }
 
         line = strtok(NULL, "\n");
@@ -850,7 +864,7 @@ void handle_mv(int argc, char *argv[])
 {
     if (argc != 3)
     {
-        syscall(SYS_PUTS, (uint32_t)"Penggunaan: mv <sumber> <tujuan>\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Penggunaan: mv <sumber> <tujuan>\n", COLOR_RED, 0);
         return;
     }
 
@@ -866,7 +880,7 @@ void handle_mv(int argc, char *argv[])
 
     if (ret_rename != 0)
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal memindahkan/merename.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal memindahkan/merename.\n", COLOR_RED, 0);
     }
 }
 
@@ -909,7 +923,7 @@ void handle_ls(void)
     }
     else
     {
-        syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori.\n", 0xC, 0);
+        syscall(SYS_PUTS, (uint32_t)"Gagal membaca direktori.\n", COLOR_RED, 0);
     }
 }
 
@@ -926,14 +940,14 @@ int main(void)
 
     while (true)
     {
-        syscall(SYS_PUTS, (uint32_t)"rOSes_are_red", 0x0A, 0);
-        syscall(SYS_PUTS, (uint32_t)":", 0x0F, 0);
-        syscall(SYS_PUTS, (uint32_t)"~", 0x03, 0);
+        syscall(SYS_PUTS, (uint32_t)"rOSes_are_red", COLOR_GREEN, 0);
+        syscall(SYS_PUTS, (uint32_t)":", COLOR_WHITE, 0);
+        syscall(SYS_PUTS, (uint32_t)"~", COLOR_CYAN_LT, 0);
         if (strcmp(g_cwd, "/"))
         {
-            syscall(SYS_PUTS, (uint32_t)g_cwd, 0x0B, 0);
+            syscall(SYS_PUTS, (uint32_t)g_cwd, COLOR_BLUE_LT, 0);
         }
-        syscall(SYS_PUTS, (uint32_t)"$ ", 0x0F, 0);
+        syscall(SYS_PUTS, (uint32_t)"$ ", COLOR_WHITE, 0);
 
         read_line(line_buffer);
 
@@ -975,7 +989,7 @@ int main(void)
         {
             if (argc != 2)
             {
-                syscall(SYS_PUTS, (uint32_t)"Penggunaan: mkdir <nama_dir>\n", 0xC, 0);
+                syscall(SYS_PUTS, (uint32_t)"Penggunaan: mkdir <nama_dir>\n", COLOR_RED, 0);
             }
             else
             {
@@ -983,7 +997,7 @@ int main(void)
                 syscall(SYS_MKDIR, (uint32_t)g_cwd, (uint32_t)argv[1], (uint32_t)&retcode);
                 if (retcode != 0)
                 {
-                    syscall(SYS_PUTS, (uint32_t)"Gagal membuat direktori.\n", 0xC, 0);
+                    syscall(SYS_PUTS, (uint32_t)"Gagal membuat direktori.\n", COLOR_RED, 0);
                 }
             }
         }
@@ -995,7 +1009,7 @@ int main(void)
         {
             if (argc != 2)
             {
-                syscall(SYS_PUTS, (uint32_t)"Penggunaan: rm <file>\n", 0xC, 0);
+                syscall(SYS_PUTS, (uint32_t)"Penggunaan: rm <file>\n", COLOR_RED, 0);
             }
             else
             {
@@ -1003,7 +1017,7 @@ int main(void)
                 syscall(SYS_RM, (uint32_t)g_cwd, (uint32_t)argv[1], (uint32_t)&retcode);
                 if (retcode != 0)
                 {
-                    syscall(SYS_PUTS, (uint32_t)"Gagal menghapus file.\n", 0xC, 0);
+                    syscall(SYS_PUTS, (uint32_t)"Gagal menghapus file.\n", COLOR_RED, 0);
                 }
             }
         }
@@ -1019,7 +1033,7 @@ int main(void)
         {
             if (argc != 2)
             {
-                syscall(SYS_PUTS, (uint32_t)"Penggunaan: find <nama>\n", 0xC, 0);
+                syscall(SYS_PUTS, (uint32_t)"Penggunaan: find <nama>\n", COLOR_RED, 0);
             }
             find_recursive("/", argv[1]);
         }
@@ -1041,9 +1055,9 @@ int main(void)
         }
         else
         {
-            syscall(SYS_PUTS, (uint32_t)"Perintah tidak dikenal: ", 0xC, 0);
-            syscall(SYS_PUTS, (uint32_t)argv[0], 0xC, 0);
-            syscall(SYS_PUTC, (uint32_t)&newline, 0xC, 0);
+            syscall(SYS_PUTS, (uint32_t)"Perintah tidak dikenal: ", COLOR_RED, 0);
+            syscall(SYS_PUTS, (uint32_t)argv[0], COLOR_RED, 0);
+            syscall(SYS_PUTC, (uint32_t)&newline, COLOR_RED, 0);
         }
     }
 
