@@ -5,12 +5,120 @@
 [(Source)](https://tenor.com/view/reze-reze-movie-silly-reze-flower-reze-flower-gif-2744856434702978368)
 
 ## IF2130 Sistem Operasi - 2025/2026
+![Terminal image](other/terminal-reze.jpeg)
 
 ### Daftar Isi
 
+- [Struktur](#struktur)
 - [Requirements](#requirements)
 - [Cara Run](#cara-run)
 - [Fitur yang Dibuat](#fitur-yang-dibuat)
+
+## Struktur
+```
+root
+├── Makefile
+├── README.md
+├── bin
+│   ├── OS2025.iso
+│   ├── clock
+│   ├── clock_elf
+│   ├── cmos.o
+│   ├── context-switch.o
+│   ├── disk.o
+│   ├── ext2.o
+│   ├── framebuffer.o
+│   ├── gdt.o
+│   ├── graphics.o
+│   ├── idt.o
+│   ├── inserter
+│   ├── interrupt.o
+│   ├── intsetup.o
+│   ├── kernel
+│   ├── kernel-entrypoint.o
+│   ├── kernel.o
+│   ├── keyboard.o
+│   ├── paging.o
+│   ├── portio.o
+│   ├── process.o
+│   ├── scheduler.o
+│   ├── shell
+│   ├── shell_elf
+│   ├── storage.bin
+│   └── string.o
+├── other
+│   ├── grub1
+│   └── terminal-reze.jpeg
+├── packages.microsoft.gpg
+├── reze.gif
+└── src
+    ├── cmos
+    │   └── cmos.c
+    ├── context-switch.s
+    ├── cpu
+    │   ├── gdt.c
+    │   ├── idt.c
+    │   ├── interrupt.c
+    │   ├── intsetup.s
+    │   └── portio.c
+    ├── crt0-echo.s
+    ├── crt0.s
+    ├── driver
+    │   ├── disk.c
+    │   └── keyboard.c
+    ├── external
+    │   ├── clock.c
+    │   ├── external-inserter
+    │   ├── external-inserter.c
+    │   ├── hello-world.c
+    │   └── spinner.c
+    ├── filesystem
+    │   └── ext2.c
+    ├── graphics
+    │   └── graphics.c
+    ├── header
+    │   ├── cmos
+    │   │   └── cmos.h
+    │   ├── cpu
+    │   │   ├── gdt.h
+    │   │   ├── idt.h
+    │   │   ├── interrupt.h
+    │   │   └── portio.h
+    │   ├── driver
+    │   │   ├── disk.h
+    │   │   └── keyboard.h
+    │   ├── filesystem
+    │   │   └── ext2.h
+    │   ├── graphics
+    │   │   ├── font.h
+    │   │   ├── graphics.h
+    │   │   └── wallpaper.h
+    │   ├── kernel-entrypoint.h
+    │   ├── memory
+    │   │   └── paging.h
+    │   ├── process
+    │   │   ├── process.h
+    │   │   └── scheduler.h
+    │   ├── stdlib
+    │   │   └── string.h
+    │   └── text
+    │       └── framebuffer.h
+    ├── kernel-entrypoint.s
+    ├── kernel.c
+    ├── linker.ld
+    ├── memory
+    │   └── paging.c
+    ├── menu.lst
+    ├── process
+    │   ├── process.c
+    │   └── scheduler.c
+    ├── stdlib
+    │   └── string.c
+    ├── text
+    │   └── framebuffer.c
+    ├── user-linker.ld
+    └── user-shell.c
+```
 
 ## Requirements
 Sebelum menjalankan `rOSes_are_red`, pastikan anda telah mengunduh dan melakukan pengaturan pada kebutuhan berikut: 
