@@ -1082,18 +1082,18 @@ int main(void)
         }
         else if (strcmp(argv[0], "badapple") == 0)
         {
-            #define SIZE 1261824
-            #define FRAME_WIDTH 64
-            #define FRAME_HEIGHT 24
-            #define BYTES_PER_FRAME (FRAME_WIDTH * FRAME_HEIGHT / 8)
+#define SIZE 1400000
+#define FRAME_WIDTH 64
+#define FRAME_HEIGHT 24
+#define BYTES_PER_FRAME (FRAME_WIDTH * FRAME_HEIGHT / 8)
 
             char buffer[SIZE] = {0};
             int32_t ret = -1;
-            syscall(SYS_READ, (uint32_t)"badapplebit", (uint32_t)buffer, (uint32_t)&ret);
+            syscall(SYS_READ, (uint32_t)"/badapplebit", (uint32_t)buffer, (uint32_t)&ret);
 
-            if (ret == -1)
+            if (ret != 0)
             {
-                syscall(SYS_PUTS, (uint32_t)"File badapplebit tidak ditemukan.\n", COLOR_RED, 0);
+                syscall(SYS_PUTS, (uint32_t)"File badapplebit.bin tidak ditemukan.\n", COLOR_RED, 0);
                 continue;
             }
 
