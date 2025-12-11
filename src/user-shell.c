@@ -35,25 +35,27 @@ static int g_history_count = 0;
 
 enum SYSCALL_NUMBERS
 {
-    SYS_READ = 0,         // read(path, buffer, retcode)
-    SYS_GET_KB = 4,       // get_keyboard_buffer(char* buf)
-    SYS_PUTC = 5,         // putc(char, color)
-    SYS_PUTS = 6,         // puts(str, color)
-    SYS_KBACT = 7,        // activate_keyboard()
-    SYS_CLEAR = 10,       // framebuffer_clear()
-    SYS_LS = 11,          // ls(path, buffer, retcode)
-    SYS_STAT = 12,        // stat(path, stat_buf, retcode)
-    SYS_MKDIR = 13,       // mkdir(path, new_name, retcode)
-    SYS_WRITE = 14,       // write(path, buffer, size, retcode)
-    SYS_RM = 15,          // rm(path, retcode)
-    SYS_RENAME = 16,      // rename(old_path, new_path, retcode)
-    SYS_CMOS = 17,        // cmos_read(retcode)
-    SYS_EXEC = 18,        // exec(path, 0, retcode)
-    SYS_EXIT = 19,        // exit() - Shell jarang memanggil ini langsung kecuali exit shell
-    SYS_GET_INFO = 20,    // get_info(0, 0, retcode_pid)
-    SYS_DESTROY = 21,     // destroy(pid, 0, retcode)
-    SYS_PUTS_AT = 22,     // puts_at(row, col, str, color)
-    SYS_GETPIDBYNAME = 23 // get_pid_by_name(name, 0, retcode)
+    SYS_READ = 0,          // read(path, buffer, retcode)
+    SYS_GET_KB = 4,        // get_keyboard_buffer(char* buf)
+    SYS_PUTC = 5,          // putc(char, color)
+    SYS_PUTS = 6,          // puts(str, color)
+    SYS_KBACT = 7,         // activate_keyboard()
+    SYS_CLEAR = 10,        // framebuffer_clear()
+    SYS_LS = 11,           // ls(path, buffer, retcode)
+    SYS_STAT = 12,         // stat(path, stat_buf, retcode)
+    SYS_MKDIR = 13,        // mkdir(path, new_name, retcode)
+    SYS_WRITE = 14,        // write(path, buffer, size, retcode)
+    SYS_RM = 15,           // rm(path, retcode)
+    SYS_RENAME = 16,       // rename(old_path, new_path, retcode)
+    SYS_CMOS = 17,         // cmos_read(retcode)
+    SYS_EXEC = 18,         // exec(path, 0, retcode)
+    SYS_EXIT = 19,         // exit() - Shell jarang memanggil ini langsung kecuali exit shell
+    SYS_GET_INFO = 20,     // get_info(0, 0, retcode_pid)
+    SYS_DESTROY = 21,      // destroy(pid, 0, retcode)
+    SYS_PUTS_AT = 22,      // puts_at(row, col, str, color)
+    SYS_GETPIDBYNAME = 23, // get_pid_by_name(name, 0, retcode)
+    SYS_BADAPPLE = 24,     // bad_apple(frame_buffer, width, height)
+    SYS_SLEEP = 25         // sleep(milliseconds)
 };
 
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
@@ -1052,6 +1054,52 @@ int main(void)
         else if (strcmp(argv[0], "clear") == 0)
         {
             syscall(SYS_CLEAR, 0, 0, 0);
+        }
+        else if (strcmp(argv[0], "badapple") == 0)
+        {
+#define SIZE 1261824
+#define FRAME_WIDTH 64
+#define FRAME_HEIGHT 24
+#define BYTES_PER_FRAME (FRAME_WIDTH * FRAME_HEIGHT / 8)
+
+            char buffer[SIZE] = {0};
+            int32_t ret = -1;
+            syscall(SYS_READ, (uint32_t)"badapplebit", (uint32_t)buffer, (uint32_t)&ret);
+
+            if (ret == -1)
+            {
+                syscall(SYS_PUTS, (uint32_t)"File badapplebit tidak ditemukan.\n", COLOR_RED, 0);
+                continue;
+            }
+
+            char frame[FRAME_HEIGHT * FRAME_WIDTH] = {0};
+            uint32_t num_frames_in_buffer = SIZE / BYTES_PER_FRAME;
+
+            for (uint32_t frame_idx = 0; frame_idx < num_frames_in_buffer; frame_idx++)
+            {
+                uint32_t current_frame_data_offset = frame_idx * BYTES_PER_FRAME;
+
+                // Convert packed binary to frame of chars
+                for (uint32_t j = 0; j < BYTES_PER_FRAME; j++)
+                {
+                    char current_packed_byte = buffer[current_frame_data_offset + j];
+                    for (uint32_t k = 0; k < 8; k++)
+                    {
+                        uint32_t char_array_pos = j * 8 + k;
+                        if (char_array_pos < (FRAME_HEIGHT * FRAME_WIDTH))
+                        {
+                            frame[char_array_pos] = (current_packed_byte & (1 << (7 - k))) ? '#' : ' ';
+                        }
+                    }
+                }
+
+                // Use syscall to draw the frame
+                syscall(SYS_BADAPPLE, (uint32_t)frame, FRAME_WIDTH, FRAME_HEIGHT);
+
+                // Sleep between frames
+                syscall(SYS_SLEEP, 100, 0, 0);
+            }
+            syscall(SYS_CLEAR, 0, 0, 0); // Clear screen after playing
         }
         else
         {

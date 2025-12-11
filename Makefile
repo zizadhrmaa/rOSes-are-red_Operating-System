@@ -133,14 +133,18 @@ insert-shell: inserter user-shell
 	@cd $(OUTPUT_FOLDER); ./inserter shell 1 $(DISK_NAME).bin
 
 insert-clock: inserter clock
-	@echo Inserting shell into root directory...
+	@echo Inserting clock into root directory...
 	@cd $(OUTPUT_FOLDER); ./inserter clock 1 $(DISK_NAME).bin
 
 insert-spinner: inserter spinner
-	@echo Inserting shell into root directory...
+	@echo Inserting spinner into root directory...
 	@cd $(OUTPUT_FOLDER); ./inserter spinner 1 $(DISK_NAME).bin
 
-insert: insert-shell insert-clock insert-spinner
+insert-badapple: inserter
+	@echo Inserting badapplebit into root directory...
+	@cd $(OUTPUT_FOLDER); ./inserter badapplebit 1 $(DISK_NAME).bin
+
+insert: insert-shell insert-clock insert-spinner insert-badapple
 
 restart:
 	make clean

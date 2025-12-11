@@ -355,6 +355,15 @@ int32_t ext2_rename(const char *old_path, const char *new_path)
     return (int32_t)rename_entry(old_parent_ino, old_name_buf, new_parent_ino, new_name_buf);
 }
 
+void sleep(uint32_t ticks)
+{
+    // This is a simple busy-wait loop, not accurate and will block the CPU
+    for (uint32_t i = 0; i < ticks * 10000; i++)
+    {
+        __asm__ volatile("nop");
+    }
+}
+
 void syscall(struct InterruptFrame frame)
 {
     uint32_t ebx = frame.cpu.general.ebx;
@@ -404,9 +413,9 @@ void syscall(struct InterruptFrame frame)
         *retcode_ptr = ext2_mkdir((const char *)ebx, (const char *)ecx);
         break;
     case 14: // write
-        const char *buffer = (const char *)ecx;
-        uint32_t size = strlen(buffer);
-        *retcode_ptr = ext2_write((const char *)ebx, buffer, size);
+        const char *buffer_ptr = (const char *)ecx;
+        uint32_t size = edx;
+        *retcode_ptr = ext2_write((const char *)ebx, buffer_ptr, size);
         break;
     case 15: // rm, menghapus
         *retcode_ptr = ext2_rm((const char *)ebx, (const char *)ecx);
@@ -504,6 +513,38 @@ void syscall(struct InterruptFrame frame)
         *out_pid = pid;
         break;
     }
+    case 24: // badapple
+    {
+        // Extract syscall parameters first
+        uint32_t ebx = frame.cpu.general.ebx;
+        uint32_t ecx = frame.cpu.general.ecx;
+        uint32_t edx = frame.cpu.general.edx;
+
+        const char *frame_buffer = (const char *)ebx;
+        uint32_t width = ecx;
+        uint32_t height = edx;
+
+        for (uint32_t y = 0; y < height; ++y)
+        {
+            for (uint32_t x = 0; x < width; ++x)
+            {
+                char c = frame_buffer[y * width + x];
+                if (c == '#')
+                {
+                    graphics_set_block(x, y, COLOR_WHITE);
+                }
+                else
+                {
+                    graphics_set_block(x, y, COLOR_BLACK);
+                }
+            }
+        }
+        swap_buffer();
+        break;
+    }
+    case 25:
+        sleep(frame.cpu.general.ebx);
+        break;
     default:
         graphics_puts("Unknown Syscall\n", COLOR_RED);
     }

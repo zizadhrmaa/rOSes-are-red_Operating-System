@@ -2,7 +2,8 @@
 #include "header/stdlib/string.h"
 #include "header/cmos/cmos.h"
 
-#define FRAMEBUFFER_WIDTH 64
+#define TOTAL_BLOCKS_X 64 // 64
+#define TOTAL_BLOCKS_Y 25 // 25
 
 // URUTAN REGISTER PADA SYSCALL WAJIB SEPERTI INI
 void syscall(uint32_t eax, uint32_t ebx, uint32_t ecx, uint32_t edx)
@@ -65,7 +66,7 @@ int main(void)
         int_to_str_zero_pad(sec, time_str + 6);
 
         len = strlen(time_str);
-        col = FRAMEBUFFER_WIDTH - len;
+        col = TOTAL_BLOCKS_X - len;
 
         syscall(SYS_PUTS_AT, 24, col, (uint32_t)time_str);
     }

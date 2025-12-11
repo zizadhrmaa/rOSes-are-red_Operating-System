@@ -40,19 +40,10 @@ void kernel_setup(void)
         .name_len = 5,
         .is_directory = false};
 
-    struct EXT2DriverRequest request2 = {
-        .buf = (uint8_t *)0,
-        .name = "clock",
-        .parent_inode = 1,
-        .buffer_size = 0x10000,
-        .name_len = 5,
-        .is_directory = false};
-
     read(request);
 
     set_tss_kernel_current_stack();
     process_create_user_process(request);
-    process_create_user_process(request2);
     paging_use_page_directory(_process_list[0].context.page_directory_virtual_addr);
     scheduler_init();
     activate_timer_interrupt();

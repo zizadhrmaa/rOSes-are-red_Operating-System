@@ -191,6 +191,8 @@ void syscall(struct InterruptFrame frame);
 
 void activate_timer_interrupt(void);
 
+void sleep(uint32_t ticks);
+
 int32_t ext2_read(const char *path, char *buffer);
 int32_t ext2_ls(const char *path, char *buffer);
 int32_t ext2_stat_dir(const char *path);
