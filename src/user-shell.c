@@ -1099,7 +1099,6 @@ int main(void)
             }
 
             syscall(SYS_RESET_TERMINAL, 0, 0, 0); // SYS_CLEAR_TERMINATE
-            syscall(SYS_FLUSH_KBD, 0, 0, 0);      // SYS_SET_TERMINATE
 
             char frame[FRAME_HEIGHT * FRAME_WIDTH] = {0};
             uint32_t num_frames_in_buffer = SIZE / BYTES_PER_FRAME;
