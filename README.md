@@ -5,7 +5,8 @@
 [(Source)](https://tenor.com/view/reze-reze-movie-silly-reze-flower-reze-flower-gif-2744856434702978368)
 
 ## IF2130 Sistem Operasi - 2025/2026
-![Terminal image](other/terminal-reze.jpeg)
+![Terminal image](other/terminal-reze.png)
+![BadApple image](other/badapple.png)
 
 ### Daftar Isi
 
