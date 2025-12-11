@@ -31,6 +31,9 @@
 #define BLOCK_WIDTH 5
 #define BLOCK_HEIGHT 8
 
+#define CURSOR_PORT_CMD 0x03D4
+#define CURSOR_PORT_DATA 0x03D5
+
 #define COLOR_WHITE 240   // 0x0F
 #define COLOR_BLUE_LT 241 // 0x0B
 #define COLOR_GREEN 242   // 0x0A

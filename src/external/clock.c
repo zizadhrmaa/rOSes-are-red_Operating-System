@@ -68,9 +68,6 @@ int main(void)
         col = FRAMEBUFFER_WIDTH - len;
 
         syscall(SYS_PUTS_AT, 24, col, (uint32_t)time_str);
-
-        for (volatile int i = 0; i < 2000000; i++)
-            __asm__ volatile("pause");
     }
 
     return 0;
