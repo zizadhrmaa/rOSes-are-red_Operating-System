@@ -1057,14 +1057,14 @@ int main(void)
         }
         else if (strcmp(argv[0], "badapple") == 0)
         {
-#define SIZE 630912
+#define SIZE 1400000
 #define FRAME_WIDTH 64
 #define FRAME_HEIGHT 24
 #define BYTES_PER_FRAME (FRAME_WIDTH * FRAME_HEIGHT / 8)
 
             char buffer[SIZE] = {0};
             int32_t ret = -1;
-            syscall(SYS_READ, (uint32_t)"/badapplebit.bin", (uint32_t)buffer, (uint32_t)&ret);
+            syscall(SYS_READ, (uint32_t)"/badapplebit", (uint32_t)buffer, (uint32_t)&ret);
 
             if (ret != 0)
             {
